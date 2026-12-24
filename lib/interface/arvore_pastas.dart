@@ -8,6 +8,7 @@ import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
 import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
+import 'menu.dart';
 import 'textos.dart';
 
 const _alturaLinha = 40.0;
@@ -41,6 +42,23 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
       arvore.selecionar(item.caminho);
       ref.read(playerProvider.notifier).tocarAgora(item);
     }
+  }
+
+  List<OpcaoMenu> _opcoes(ItemArquivo item) {
+    final player = ref.read(playerProvider.notifier);
+    return [
+      OpcaoMenu(Icons.play_arrow, 'Tocar agora', () => player.tocarAgora(item)),
+      OpcaoMenu(
+        Icons.playlist_play,
+        'Tocar a seguir',
+        () => player.tocarASeguir(item),
+      ),
+      OpcaoMenu(
+        Icons.playlist_add,
+        'Adicionar à fila',
+        () => player.adicionar([item]),
+      ),
+    ];
   }
 
   @override
@@ -95,6 +113,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
                       recuo: recuo * linha.profundidade,
                       selecionada: item.caminho == estado.selecionado,
                       aoClicar: () => _clicar(item),
+                      opcoes: item.ehPasta ? null : () => _opcoes(item),
                     ),
                     LinhaPastaVazia() => _LinhaDeAviso(
                       texto: 'Nenhuma música aqui',
@@ -123,6 +142,7 @@ class _LinhaDeItem extends StatelessWidget {
     required this.recuo,
     required this.selecionada,
     required this.aoClicar,
+    required this.opcoes,
   });
 
   final LinhaItem linha;
@@ -130,10 +150,14 @@ class _LinhaDeItem extends StatelessWidget {
   final bool selecionada;
   final VoidCallback aoClicar;
 
+  /// Null deixa a linha sem menu.
+  final List<OpcaoMenu> Function()? opcoes;
+
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     final item = linha.item;
+    final opcoes = this.opcoes;
     final (icone, corIcone) = switch (item.tipo) {
       TipoItem.pasta => (
         linha.aberta ? Icons.folder_open : Icons.folder,
@@ -149,6 +173,9 @@ class _LinhaDeItem extends StatelessWidget {
         color: selecionada ? cores.secondaryContainer : null,
         child: InkWell(
           onTap: aoClicar,
+          onSecondaryTapUp: opcoes == null
+              ? null
+              : (toque) => abrirMenu(context, toque.globalPosition, opcoes()),
           child: Padding(
             padding: EdgeInsets.only(left: recuo + 4, right: 4),
             child: Row(
@@ -179,6 +206,7 @@ class _LinhaDeItem extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
+                if (opcoes != null) BotaoMenu(opcoes: opcoes),
               ],
             ),
           ),
