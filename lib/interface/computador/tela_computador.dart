@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../../arquivos/arvore_controller.dart';
 import '../../arquivos/estado_arvore.dart';
 import '../../preferencias/preferencias.dart';
+import '../../player/player_controller.dart';
 import '../arvore_pastas.dart';
 import '../seletor_pasta.dart';
 import '../textos.dart';
@@ -17,11 +18,14 @@ class TelaComputador extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final situacao = ref.watch(arvoreProvider.select((e) => e.situacao));
+    final temFila = ref.watch(playerProvider.select((e) => e.fila.isNotEmpty));
     return Scaffold(
       body: SafeArea(
         child: switch (situacao) {
           SituacaoRaiz.nenhuma => const _BoasVindas(),
-          SituacaoRaiz.indisponivel => const _PastaIndisponivel(),
+          // Se a pasta sumir com música na fila, o player continua à mão.
+          SituacaoRaiz.indisponivel when !temFila => const _PastaIndisponivel(),
+          SituacaoRaiz.indisponivel ||
           SituacaoRaiz.carregando ||
           SituacaoRaiz.pronta => const _TelaPrincipal(),
         },
@@ -36,6 +40,9 @@ class _TelaPrincipal extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preferencias = ref.read(preferenciasProvider);
+    final indisponivel = ref.watch(
+      arvoreProvider.select((e) => e.situacao == SituacaoRaiz.indisponivel),
+    );
     return Column(
       children: [
         const _BarraSuperior(),
@@ -44,7 +51,9 @@ class _TelaPrincipal extends ConsumerWidget {
           child: PainelDividido(
             posicaoInicial: preferencias.posicaoSeparador ?? 0.4,
             aoSoltar: preferencias.salvarPosicaoSeparador,
-            esquerda: const ArvorePastas(),
+            esquerda: indisponivel
+                ? const _PastaIndisponivel()
+                : const ArvorePastas(),
             direita: const PainelPlayer(),
           ),
         ),

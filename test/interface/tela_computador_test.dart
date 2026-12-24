@@ -299,6 +299,18 @@ void main() {
     expect(find.text('Não foi possível tocar'), findsOneWidget);
   });
 
+  testWidgets('pasta sumiu, mas há fila: o player continua na tela', (
+    tester,
+  ) async {
+    preferencias
+      ..ultimaPasta = '/pendrive'
+      ..fila = ['/m/a.mp3']
+      ..faixaAtual = 0;
+    await abrir(tester);
+    expect(find.text('Tentar de novo'), findsOneWidget);
+    expect(find.byTooltip('Tocar'), findsOneWidget);
+  });
+
   testWidgets('tela cheia: só para vídeo, e Esc volta', (tester) async {
     preferencias
       ..ultimaPasta = '/m'
