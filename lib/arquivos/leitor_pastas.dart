@@ -44,7 +44,7 @@ ResultadoLeitura _lerPasta(String caminho) {
   final pasta = Directory(caminho);
   try {
     final itens = [
-      for (final entidade in Directory(caminho).listSync())
+      for (final entidade in Directory(_paraListar(caminho)).listSync())
         ?_paraItem(caminho, entidade),
     ];
     return PastaLida(_ordenar(itens));
@@ -56,6 +56,20 @@ ResultadoLeitura _lerPasta(String caminho) {
       pasta.existsSync() ? MotivoFalha.outro : MotivoFalha.naoExiste,
     );
   }
+}
+
+/// No Windows, listar uma pasta com caminho de uns 250 caracteres ou mais só
+/// funciona com o prefixo `\\?\`. As outras operações do Dart já cuidam disso.
+String _paraListar(String caminho) {
+  if (!Platform.isWindows ||
+      caminho.length < 240 ||
+      caminho.startsWith(r'\\?\')) {
+    return caminho;
+  }
+  final completo = p.normalize(p.absolute(caminho));
+  return completo.startsWith(r'\\')
+      ? r'\\?\UNC\' + completo.substring(2)
+      : r'\\?\' + completo;
 }
 
 ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {

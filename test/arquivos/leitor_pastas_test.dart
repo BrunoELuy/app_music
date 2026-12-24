@@ -44,6 +44,21 @@ void main() {
     expect((await ler(raiz.path)).map((i) => i.nome), ['faixa.mp3']);
   });
 
+  test('nomes com acento e caminho longo', () async {
+    var caminho = raiz.path;
+    for (var i = 0; i < 6; i++) {
+      caminho = p.join(caminho, 'Coleção de canções número $i ${'x' * 40}');
+    }
+    Directory(caminho).createSync(recursive: true);
+    File(p.join(caminho, 'Não é ilusão.mp3')).createSync();
+    expect(caminho.length, greaterThan(300));
+
+    final item = (await ler(caminho)).single;
+    expect(item.nome, 'Não é ilusão.mp3');
+    expect(item.caminho, p.join(caminho, 'Não é ilusão.mp3'));
+    expect(File(item.caminho).existsSync(), isTrue);
+  });
+
   test('a falha de uma pasta não atrapalha as outras', () async {
     arquivo('a.mp3');
     final sumiu = p.join(raiz.path, 'sumiu');
