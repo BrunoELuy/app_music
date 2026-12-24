@@ -7,6 +7,7 @@ import '../../arquivos/estado_arvore.dart';
 import '../../preferencias/preferencias.dart';
 import '../arvore_pastas.dart';
 import '../seletor_pasta.dart';
+import '../textos.dart';
 import 'painel_dividido.dart';
 
 class TelaComputador extends ConsumerWidget {
@@ -19,7 +20,9 @@ class TelaComputador extends ConsumerWidget {
       body: SafeArea(
         child: switch (situacao) {
           SituacaoRaiz.nenhuma => const _BoasVindas(),
-          _ => const _TelaPrincipal(),
+          SituacaoRaiz.indisponivel => const _PastaIndisponivel(),
+          SituacaoRaiz.carregando ||
+          SituacaoRaiz.pronta => const _TelaPrincipal(),
         },
       ),
     );
@@ -135,16 +138,45 @@ class _BoasVindas extends StatelessWidget {
   }
 }
 
+class _PastaIndisponivel extends ConsumerWidget {
+  const _PastaIndisponivel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final estado = ref.watch(arvoreProvider);
+    final raiz = estado.raiz ?? '';
+    return _Recado(
+      icone: Icons.folder_off_outlined,
+      titulo: 'Não foi possível abrir a pasta "${p.basename(raiz)}"',
+      detalhe: '${textoFalhaNaRaiz(estado.falha)}\n\n$raiz',
+      botoes: [
+        OutlinedButton.icon(
+          onPressed: ref.read(arvoreProvider.notifier).tentarDeNovo,
+          icon: const Icon(Icons.refresh, size: 32),
+          label: const Text('Tentar de novo'),
+          style: OutlinedButton.styleFrom(
+            textStyle: const TextStyle(fontSize: 22),
+            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
+          ),
+        ),
+        const BotaoSelecionarPasta(texto: 'Escolher outra pasta', grande: true),
+      ],
+    );
+  }
+}
+
 /// Tela inteira com um aviso curto e botões grandes.
 class _Recado extends StatelessWidget {
   const _Recado({
     required this.icone,
     required this.titulo,
     required this.botoes,
+    this.detalhe,
   });
 
   final IconData icone;
   final String titulo;
+  final String? detalhe;
   final List<Widget> botoes;
 
   @override
@@ -164,6 +196,14 @@ class _Recado extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 26),
               ),
+              if (detalhe case final detalhe?) ...[
+                const SizedBox(height: 16),
+                Text(
+                  detalhe,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 18, color: cores.onSurfaceVariant),
+                ),
+              ],
               const SizedBox(height: 36),
               Wrap(
                 alignment: WrapAlignment.center,

@@ -119,6 +119,19 @@ void main() {
     expect(esquerdaDoSeparador(tester), PainelDividido.larguraMinima);
   });
 
+  testWidgets('pasta que sumiu: oferece tentar de novo e escolher outra', (
+    tester,
+  ) async {
+    preferencias.ultimaPasta = '/pendrive';
+    await abrir(tester);
+    expect(find.textContaining('"pendrive"'), findsOneWidget);
+    expect(find.text('Tentar de novo'), findsOneWidget);
+
+    await tester.tap(find.text('Escolher outra pasta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rock'), findsOneWidget);
+  });
+
   testWidgets('milhares de arquivos: monta só as linhas visíveis', (
     tester,
   ) async {
