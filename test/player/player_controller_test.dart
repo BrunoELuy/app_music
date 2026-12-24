@@ -93,6 +93,48 @@ void main() {
       expect(estado().atual?.nome, 'b');
       expect(motor.tocando, isTrue);
     });
+
+    test('remover outra faixa não interrompe a atual', () async {
+      await filaCom('abc', atual: 'b');
+      final abertos = motor.abertos.length;
+      player().remover(id('a'));
+      expect(nomes(), ['b', 'c']);
+      expect(estado().atual?.nome, 'b');
+      expect(motor.abertos, hasLength(abertos));
+    });
+
+    test('remover a atual segue para a próxima', () async {
+      await filaCom('abc', atual: 'b');
+      player().remover(id('b'));
+      await pumpEventQueue();
+      expect(estado().atual?.nome, 'c');
+      expect(motor.tocando, isTrue);
+    });
+
+    test('remover a atual em pausa continua em pausa', () async {
+      await filaCom('abc', atual: 'b');
+      await player().alternar();
+      player().remover(id('b'));
+      await pumpEventQueue();
+      expect(motor.arquivo, '/m/c.mp3');
+      expect(motor.tocando, isFalse);
+    });
+
+    test('remover a última da fila para e solta o arquivo', () async {
+      await filaCom('ab', atual: 'b');
+      player().remover(id('b'));
+      expect(estado().atual, isNull);
+      expect(motor.arquivo, isNull);
+      await player().alternar();
+      expect(estado().atual?.nome, 'a');
+    });
+
+    test('a mesma música pode estar duas vezes', () async {
+      player().adicionar([musica('a'), musica('a')]);
+      player().remover(estado().fila.last.id);
+      expect(nomes(), ['a']);
+      expect(estado().atual, isNotNull);
+    });
   });
 
   group('controles', () {

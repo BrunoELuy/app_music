@@ -66,6 +66,29 @@ class PlayerController extends Notifier<EstadoPlayer> {
     if (semAtual) _abrir(faixas.first.id, tocar: false);
   }
 
+  /// Tira da fila sem mexer no arquivo. Se era a faixa atual, segue para a
+  /// próxima.
+  void remover(int id) {
+    final proxima = state.proxima;
+    final eraAtual = state.idAtual == id;
+    _mudarFila([
+      for (final f in state.fila)
+        if (f.id != id) f,
+    ]);
+    if (!eraAtual) return;
+    if (proxima != null) {
+      _abrir(proxima.id, tocar: state.tocando);
+    } else {
+      _abertura++;
+      state = state.copyWith(
+        idAtual: () => null,
+        tocando: false,
+        terminou: false,
+      );
+      _motor.parar();
+    }
+  }
+
   /// [destino] é a posição final da faixa, já sem contar o lugar de onde ela
   /// saiu.
   void mover(int id, int destino) {
