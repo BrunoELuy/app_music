@@ -154,6 +154,11 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
         'Renomear',
         () => _comecarARenomear(item),
       ),
+      OpcaoMenu(
+        Icons.drive_file_move_outline,
+        'Mover para...',
+        () => escolherOndeMover(context, ref, item),
+      ),
     ];
     if (item.ehPasta) {
       return [

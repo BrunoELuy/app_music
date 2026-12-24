@@ -1,4 +1,5 @@
 import 'package:app_music/arquivos/arvore_controller.dart';
+import 'package:app_music/arquivos/organizador.dart';
 import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/arvore_pastas.dart';
 import 'package:app_music/interface/seletor_pasta.dart';
@@ -24,6 +25,7 @@ void main() {
   late OrganizadorFalso organizador;
   late PreferenciasEmMemoria preferencias;
   String? escolhida;
+  String? botaoDoSeletor;
 
   setUp(() {
     leitor = LeitorFalso({
@@ -37,6 +39,7 @@ void main() {
     preferencias = PreferenciasEmMemoria()..ultimaPasta = '/m';
     motor = MotorFalso();
     escolhida = null;
+    botaoDoSeletor = null;
   });
 
   Future<void> abrir(
@@ -52,9 +55,10 @@ void main() {
           preferenciasProvider.overrideWithValue(preferencias),
           leitorPastasProvider.overrideWithValue(leitor),
           organizadorProvider.overrideWithValue(organizador),
-          seletorPastaProvider.overrideWithValue(
-            (_, {required botao}) async => escolhida,
-          ),
+          seletorPastaProvider.overrideWithValue((_, {required botao}) async {
+            botaoDoSeletor = botao;
+            return escolhida;
+          }),
           motorProvider.overrideWithValue(motor),
           imagemProvider.overrideWithValue(
             ({required video}) => const SizedBox.expand(),
@@ -204,6 +208,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
       expect(motor.abertos, isEmpty);
+    });
+  });
+
+  group('mover para...', () {
+    testWidgets('leva para a pasta escolhida, mesmo fora da principal', (
+      tester,
+    ) async {
+      escolhida = '/fora';
+      await abrir(tester);
+      await escolherNoMenu(tester, 'Rock', 'Mover para...');
+      expect(botaoDoSeletor, 'Mover para cá');
+      expect(organizador.pedidos, [('/m/Rock', '/fora/Rock')]);
+      expect(naArvore('Rock'), findsNothing);
+      expect(find.text('"Rock" agora está em "fora".'), findsOneWidget);
+    });
+
+    testWidgets('cancelar a janela não muda nada', (tester) async {
+      await abrir(tester);
+      await escolherNoMenu(tester, 'Rock', 'Mover para...');
+      expect(organizador.pedidos, isEmpty);
+    });
+
+    testWidgets('escolher a pasta onde já está só avisa', (tester) async {
+      escolhida = '/m';
+      await abrir(tester);
+      await escolherNoMenu(tester, 'solta.mp3', 'Mover para...');
+      expect(organizador.pedidos, isEmpty);
+      expect(find.text('"solta.mp3" já está nessa pasta.'), findsOneWidget);
+    });
+
+    testWidgets('recusa do disco vira explicação', (tester) async {
+      escolhida = '/m/Rock/Ao vivo';
+      organizador.resposta = const NaoMudou(MotivoMudanca.dentroDeSi);
+      await abrir(tester);
+      await escolherNoMenu(tester, 'Rock', 'Mover para...');
+      expect(
+        find.text('Uma pasta não pode ir para dentro dela mesma.'),
+        findsOneWidget,
+      );
+      expect(naArvore('Rock'), findsOneWidget);
     });
   });
 
