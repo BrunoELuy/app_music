@@ -79,7 +79,12 @@ class ArvoreController extends Notifier<EstadoArvore> {
         for (final ItemArquivo item in itens) {
           final aberta = item.ehPasta && _abertas.contains(item.caminho);
           final conteudo = aberta ? _leituras[item.caminho] : null;
-          yield LinhaItem(item, profundidade, aberta: aberta);
+          yield LinhaItem(
+            item,
+            profundidade,
+            aberta: aberta,
+            lendo: aberta && conteudo == null,
+          );
           if (conteudo != null) yield* _linhasDe(conteudo, profundidade + 1);
         }
     }
