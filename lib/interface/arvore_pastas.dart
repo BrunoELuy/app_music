@@ -55,7 +55,11 @@ class ArvorePastas extends ConsumerWidget {
                         ? arvore.alternarPasta(item.caminho)
                         : arvore.selecionar(item.caminho),
                   ),
-                  LinhaPastaVazia() || LinhaFalha() => const SizedBox.shrink(),
+                  LinhaPastaVazia() => _LinhaDeAviso(
+                    texto: 'Nenhuma música aqui',
+                    recuo: recuo * linha.profundidade,
+                  ),
+                  LinhaFalha() => const SizedBox.shrink(),
                 },
               );
             },
@@ -123,6 +127,37 @@ class _LinhaDeItem extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinhaDeAviso extends StatelessWidget {
+  const _LinhaDeAviso({required this.texto, required this.recuo});
+
+  final String texto;
+  final double recuo;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(left: recuo + 32, right: 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Tooltip(
+          message: texto,
+          child: Text(
+            texto,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15,
+              fontStyle: FontStyle.italic,
+              color: cores.onSurfaceVariant,
             ),
           ),
         ),
