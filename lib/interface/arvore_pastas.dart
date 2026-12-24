@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
+import 'textos.dart';
 
 const _alturaLinha = 40.0;
 const _recuoMaximo = 24.0;
@@ -59,7 +60,11 @@ class ArvorePastas extends ConsumerWidget {
                     texto: 'Nenhuma música aqui',
                     recuo: recuo * linha.profundidade,
                   ),
-                  LinhaFalha() => const SizedBox.shrink(),
+                  LinhaFalha(:final motivo) => _LinhaDeAviso(
+                    texto: textoFalhaNaLinha(motivo),
+                    recuo: recuo * linha.profundidade,
+                    falha: true,
+                  ),
                 },
               );
             },
@@ -136,10 +141,15 @@ class _LinhaDeItem extends StatelessWidget {
 }
 
 class _LinhaDeAviso extends StatelessWidget {
-  const _LinhaDeAviso({required this.texto, required this.recuo});
+  const _LinhaDeAviso({
+    required this.texto,
+    required this.recuo,
+    this.falha = false,
+  });
 
   final String texto;
   final double recuo;
+  final bool falha;
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +167,7 @@ class _LinhaDeAviso extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontStyle: FontStyle.italic,
-              color: cores.onSurfaceVariant,
+              color: falha ? cores.error : cores.onSurfaceVariant,
             ),
           ),
         ),
