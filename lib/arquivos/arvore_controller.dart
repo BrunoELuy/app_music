@@ -73,8 +73,8 @@ class ArvoreController extends Notifier<EstadoArvore> {
     switch (leitura) {
       case null:
         return;
-      case FalhaLeitura():
-        return;
+      case FalhaLeitura(:final motivo):
+        yield LinhaFalha(motivo, profundidade);
       case PastaLida(itens: []):
         yield LinhaPastaVazia(profundidade);
       case PastaLida(:final itens):

@@ -1,4 +1,5 @@
 import 'item_arquivo.dart';
+import 'leitor_pastas.dart';
 
 enum SituacaoRaiz {
   /// Nenhuma pasta foi escolhida ainda.
@@ -29,6 +30,11 @@ class LinhaItem extends LinhaArvore {
 
 class LinhaPastaVazia extends LinhaArvore {
   const LinhaPastaVazia(super.profundidade);
+}
+
+class LinhaFalha extends LinhaArvore {
+  const LinhaFalha(this.motivo, super.profundidade);
+  final MotivoFalha motivo;
 }
 
 class EstadoArvore {

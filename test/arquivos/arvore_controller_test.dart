@@ -31,6 +31,7 @@ void main() {
       '${'  ' * l.profundidade}${switch (l) {
         LinhaItem(:final item, :final aberta) => '${item.ehPasta ? (aberta ? '- ' : '+ ') : ''}${item.nome}',
         LinhaPastaVazia() => '(vazia)',
+        LinhaFalha(:final motivo) => '(${motivo.name})',
       }}',
   ];
 
@@ -66,5 +67,14 @@ void main() {
 
     await arvore.alternarPasta('/m/Rock');
     expect(linhas(c), containsAllInOrder(['- Rock', '    show.mp4']));
+  });
+
+  test('pasta que sumiu depois de listada mostra o aviso na linha', () async {
+    final c = criar();
+    final arvore = c.read(arvoreProvider.notifier);
+    await arvore.abrirRaiz('/m');
+    leitor.pastas.remove('/m/Rock');
+    await arvore.alternarPasta('/m/Rock');
+    expect(linhas(c), contains('  (naoExiste)'));
   });
 }
