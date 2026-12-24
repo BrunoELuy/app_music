@@ -272,6 +272,18 @@ void main() {
       Directory(em('Rock/atalho')).deleteSync();
     });
 
+    test('arquivo somente leitura muda de disco', () async {
+      arquivo('a.mp3', 'som');
+      pasta('Rock');
+      Process.runSync('attrib', ['+R', em('a.mp3')]);
+      final r = await const OrganizadorDisco(
+        fingirOutroDisco: true,
+      ).mudar(em('a.mp3'), em('Rock/a.mp3'));
+      expect(r, isA<Mudou>());
+      expect(tudo(), ['Rock/', 'Rock/a.mp3']);
+      Process.runSync('attrib', ['-R', em('Rock/a.mp3')]);
+    });
+
     test(
       'arquivo preso por outro programa: nada muda e nada se perde',
       () async {

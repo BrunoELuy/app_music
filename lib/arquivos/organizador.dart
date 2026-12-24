@@ -271,6 +271,7 @@ bool _apagarConferido(
   var apagouTudo = true;
   void apagar(FileSystemEntity item) {
     try {
+      if (Platform.isWindows) liberarParaApagar(item.path);
       item.deleteSync();
     } on FileSystemException {
       apagouTudo = false;
