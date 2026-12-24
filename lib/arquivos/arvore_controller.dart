@@ -24,6 +24,11 @@ class ArvoreController extends Notifier<EstadoArvore> {
   /// Muda a cada troca de pasta principal, para descartar leituras da anterior.
   int _geracao = 0;
 
+  /// Número da leitura mais recente de cada pasta, para uma resposta atrasada
+  /// não cobrir uma mais nova.
+  final _pedidos = <String, int>{};
+  int _ultimoPedido = 0;
+
   @override
   EstadoArvore build() => _montarEstado();
 
@@ -32,6 +37,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     _geracao++;
     _leituras.clear();
     _abertas.clear();
+    _pedidos.clear();
     _raiz = caminho;
     _situacao = SituacaoRaiz.carregando;
     _selecionado = null;
@@ -64,9 +70,15 @@ class ArvoreController extends Notifier<EstadoArvore> {
   /// quem chamou não deve mexer em mais nada.
   Future<bool> _ler(List<String> caminhos) async {
     final geracao = _geracao;
+    final pedido = ++_ultimoPedido;
+    for (final caminho in caminhos) {
+      _pedidos[caminho] = pedido;
+    }
     final resultados = await ref.read(leitorPastasProvider).ler(caminhos);
     if (!ref.mounted || geracao != _geracao) return false;
-    _leituras.addAll(resultados);
+    resultados.forEach((caminho, resultado) {
+      if (_pedidos[caminho] == pedido) _leituras[caminho] = resultado;
+    });
     return true;
   }
 
