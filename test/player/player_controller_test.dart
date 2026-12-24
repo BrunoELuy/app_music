@@ -147,4 +147,59 @@ void main() {
       expect(motor.tocando, isFalse);
     });
   });
+
+  group('arquivo que não toca', () {
+    test('é marcado e o player segue para o próximo', () async {
+      motor.ruins.add('/m/b.mp3');
+      await filaCom('abc', atual: 'a');
+      await player().proxima();
+      expect(estado().atual?.nome, 'c');
+      expect([for (final f in estado().fila) f.falhou], [false, true, false]);
+      expect(motor.tocando, isTrue);
+    });
+
+    test('se nenhum tocar, para em vez de ficar tentando', () async {
+      motor.ruins.addAll(['/m/a.mp3', '/m/b.mp3']);
+      await filaCom('ab', atual: 'a');
+      expect(estado().tocando, isFalse);
+      expect(estado().fila.every((f) => f.falhou), isTrue);
+    });
+
+    test('anterior pula o que falhou', () async {
+      motor.ruins.add('/m/b.mp3');
+      await filaCom('abc', atual: 'a');
+      await player().proxima();
+      await player().anterior();
+      expect(estado().atual?.nome, 'a');
+    });
+
+    test('tentar de novo com o arquivo de volta tira a marca', () async {
+      motor.ruins.add('/m/a.mp3');
+      await filaCom('a', atual: 'a');
+      motor.ruins.clear();
+      await player().alternar();
+      expect(estado().atual?.falhou, isFalse);
+      expect(motor.tocando, isTrue);
+    });
+
+    test('em pausa, só marca e não pula', () async {
+      motor.ruins.add('/m/a.mp3');
+      player().adicionar([musica('a'), musica('b')]);
+      await pumpEventQueue();
+      expect(estado().atual?.nome, 'a');
+      expect(estado().atual?.falhou, isTrue);
+    });
+  });
+
+  test('uma abertura lenta não atrapalha a escolha seguinte', () async {
+    await filaCom('abc', atual: 'a');
+    motor.ruins.add('/m/b.mp3');
+    final lenta = motor.esperas['/m/b.mp3'] = Completer();
+    unawaited(player().tocarFaixa(id('b')));
+    await player().tocarFaixa(id('a'));
+    lenta.complete();
+    await pumpEventQueue();
+    expect(estado().atual?.nome, 'a');
+    expect(estado().fila.any((f) => f.falhou), isFalse);
+  });
 }

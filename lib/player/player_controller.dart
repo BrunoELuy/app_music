@@ -23,6 +23,9 @@ const _limiteAnterior = Duration(seconds: 3);
 class PlayerController extends Notifier<EstadoPlayer> {
   int _ultimoId = 0;
 
+  /// Número da última faixa aberta, para ignorar o resultado das anteriores.
+  int _abertura = 0;
+
   Motor get _motor => ref.read(motorProvider);
 
   @override
@@ -81,7 +84,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   Future<void> tocarFaixa(int id) async {
     final atual = state.atual;
-    if (atual == null || atual.id != id) {
+    if (atual == null || atual.id != id || atual.falhou) {
       return _abrir(id, tocar: true);
     }
     if (state.terminou) return reiniciar();
@@ -122,6 +125,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
   Future<void> reiniciar() async {
     final atual = state.atual;
     if (atual == null) return;
+    if (atual.falhou) return _abrir(atual.id, tocar: true);
     final tinhaTerminado = state.terminou;
     await _motor.irPara(Duration.zero);
     if (tinhaTerminado && state.terminou) await _tocar();
@@ -143,10 +147,36 @@ class PlayerController extends Notifier<EstadoPlayer> {
     await _motor.tocar();
   }
 
+  /// Abre a faixa [id]. Se não der certo e for para tocar, segue para as
+  /// próximas até uma funcionar.
   Future<void> _abrir(int id, {required bool tocar}) async {
-    final faixa = state.fila.firstWhere((f) => f.id == id);
-    state = state.copyWith(idAtual: () => id, tocando: tocar, terminou: false);
-    await _motor.abrir(faixa.item.caminho, tocar: tocar);
+    FaixaFila? faixa = state.fila.firstWhere((f) => f.id == id);
+    while (faixa != null) {
+      final abertura = ++_abertura;
+      final idFaixa = faixa.id;
+      state = state.copyWith(
+        idAtual: () => idFaixa,
+        tocando: tocar,
+        terminou: false,
+      );
+      final abriu = await _motor.abrir(faixa.item.caminho, tocar: tocar);
+      if (!ref.mounted || abertura != _abertura) return;
+      _marcar(idFaixa, falhou: !abriu);
+      // A pessoa pode ter pausado enquanto o arquivo abria.
+      if (abriu || !state.tocando) return;
+      faixa = state.proxima;
+    }
+    state = state.copyWith(tocando: false, terminou: true);
+  }
+
+  void _marcar(int id, {required bool falhou}) {
+    if (state.atual?.falhou == falhou) return;
+    state = state.copyWith(
+      fila: [
+        for (final f in state.fila)
+          f.id == id ? FaixaFila(f.id, f.item, falhou: falhou) : f,
+      ],
+    );
   }
 
   void _aoTerminar() {
