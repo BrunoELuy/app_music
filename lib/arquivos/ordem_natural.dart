@@ -1,4 +1,5 @@
-/// Ordem natural de nomes: "2" vem antes de "10".
+/// Ordem natural de nomes: "2" vem antes de "10", sem diferenciar maiúsculas
+/// nem acentos ("Água" fica junto do A).
 class ChaveNatural implements Comparable<ChaveNatural> {
   ChaveNatural(this.nome) : _partes = _separar(nome);
 
@@ -9,8 +10,27 @@ class ChaveNatural implements Comparable<ChaveNatural> {
   static final _zerosAEsquerda = RegExp(r'^0+(?=[0-9])');
 
   static List<_Parte> _separar(String nome) => [
-    for (final trecho in _numeroOuTexto.allMatches(nome)) _Parte(trecho[0]!),
+    for (final trecho in _numeroOuTexto.allMatches(_simplificar(nome)))
+      _Parte(trecho[0]!),
   ];
+
+  static const _semAcento = {
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', //
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+    'ç': 'c', 'ñ': 'n',
+  };
+
+  static String _simplificar(String nome) {
+    final saida = StringBuffer();
+    for (final codigo in nome.toLowerCase().runes) {
+      final letra = String.fromCharCode(codigo);
+      saida.write(_semAcento[letra] ?? letra);
+    }
+    return saida.toString();
+  }
 
   @override
   int compareTo(ChaveNatural outra) {
