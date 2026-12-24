@@ -43,7 +43,9 @@ class ChaveNatural implements Comparable<ChaveNatural> {
       final resultado = _partes[i].compareTo(outra._partes[i]);
       if (resultado != 0) return resultado;
     }
-    return _partes.length.compareTo(outra._partes.length);
+    final porTamanho = _partes.length.compareTo(outra._partes.length);
+    // O desempate pelo nome original mantém a ordem sempre igual.
+    return porTamanho != 0 ? porTamanho : nome.compareTo(outra.nome);
   }
 }
 

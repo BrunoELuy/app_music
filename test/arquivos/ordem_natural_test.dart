@@ -33,4 +33,8 @@ void main() {
     final grande = '9' * 60;
     expect(ordenar(['1$grande', grande]), [grande, '1$grande']);
   });
+
+  test('nomes equivalentes têm ordem fixa', () {
+    expect(ordenar(['a1', 'A1', 'a01']), ordenar(['a01', 'A1', 'a1']));
+  });
 }
