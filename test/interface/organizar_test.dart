@@ -2,6 +2,7 @@ import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/arquivos/organizador.dart';
 import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/arvore_pastas.dart';
+import 'package:app_music/interface/linhas_arvore.dart';
 import 'package:app_music/interface/seletor_pasta.dart';
 import 'package:app_music/interface/visor.dart';
 import 'package:app_music/organizacao/organizacao.dart';
@@ -97,6 +98,38 @@ void main() {
   }
 
   TextField campo(WidgetTester tester) => tester.widget(find.byType(TextField));
+
+  /// Pega [item] com o mouse e para em cima de [ponto], sem soltar.
+  Future<TestGesture> arrastarAte(
+    WidgetTester tester,
+    String item,
+    Offset ponto, {
+    PointerDeviceKind kind = PointerDeviceKind.mouse,
+  }) async {
+    final inicio = tester.getCenter(naArvore(item));
+    final mouse = await tester.startGesture(inicio, kind: kind);
+    for (var i = 1; i <= 10; i++) {
+      await mouse.moveTo(Offset.lerp(inicio, ponto, i / 10)!);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    return mouse;
+  }
+
+  Future<void> arrastarESoltar(
+    WidgetTester tester,
+    String item,
+    Offset ponto,
+  ) async {
+    final mouse = await arrastarAte(tester, item, ponto);
+    await mouse.up();
+    await tester.pumpAndSettle();
+  }
+
+  bool destacada(WidgetTester tester, String pasta) => tester
+      .widget<LinhaDeItem>(
+        find.ancestor(of: naArvore(pasta), matching: find.byType(LinhaDeItem)),
+      )
+      .destinoDoArraste;
 
   Offset areaVazia(WidgetTester tester) =>
       tester.getBottomLeft(find.byType(ArvorePastas)) + const Offset(60, -60);
@@ -248,6 +281,102 @@ void main() {
         findsOneWidget,
       );
       expect(naArvore('Rock'), findsOneWidget);
+    });
+  });
+
+  group('arrastar', () {
+    testWidgets('destaca a pasta e move para ela', (tester) async {
+      await abrir(tester);
+      final mouse = await arrastarAte(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Samba')),
+      );
+      expect(destacada(tester, 'Samba'), isTrue);
+      expect(destacada(tester, 'Rock'), isFalse);
+      expect(find.text('solta.mp3'), findsNWidgets(2), reason: 'a etiqueta');
+
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(organizador.pedidos, [('/m/solta.mp3', '/m/Samba/solta.mp3')]);
+      expect(destacada(tester, 'Samba'), isFalse);
+      expect(motor.abertos, isEmpty, reason: 'arrastar não é clicar');
+    });
+
+    testWidgets('em cima de outra música: vai para a pasta dela', (
+      tester,
+    ) async {
+      await abrir(tester);
+      await tester.tap(naArvore('Rock'));
+      await tester.pumpAndSettle();
+      final mouse = await arrastarAte(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('1.mp3')),
+      );
+      expect(destacada(tester, 'Rock'), isTrue);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(organizador.pedidos, [('/m/solta.mp3', '/m/Rock/solta.mp3')]);
+      expect(naArvore('solta.mp3'), findsOneWidget);
+    });
+
+    testWidgets('na área vazia: vai para a pasta principal', (tester) async {
+      await abrir(tester);
+      await tester.tap(naArvore('Rock'));
+      await tester.pumpAndSettle();
+      await arrastarESoltar(tester, '1.mp3', areaVazia(tester));
+      expect(organizador.pedidos, [('/m/Rock/1.mp3', '/m/1.mp3')]);
+    });
+
+    testWidgets('pasta não entra nela mesma nem numa subpasta sua', (
+      tester,
+    ) async {
+      await abrir(tester);
+      await tester.tap(naArvore('Rock'));
+      await tester.pumpAndSettle();
+      for (final alvo in ['Ao vivo', '1.mp3']) {
+        final mouse = await arrastarAte(
+          tester,
+          'Rock',
+          tester.getCenter(naArvore(alvo)),
+        );
+        expect(destacada(tester, 'Rock'), isFalse);
+        expect(destacada(tester, 'Ao vivo'), isFalse);
+        await mouse.up();
+        await tester.pumpAndSettle();
+      }
+      expect(organizador.pedidos, isEmpty);
+    });
+
+    testWidgets('soltar na mesma pasta não faz nada', (tester) async {
+      await abrir(tester);
+      await arrastarESoltar(tester, 'solta.mp3', areaVazia(tester));
+      expect(organizador.pedidos, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('soltar fora da árvore não faz nada', (tester) async {
+      await abrir(tester);
+      await tester.tap(naArvore('Rock'));
+      await tester.pumpAndSettle();
+      await arrastarESoltar(tester, '1.mp3', const Offset(1000, 300));
+      expect(organizador.pedidos, isEmpty);
+      expect(destacada(tester, 'Rock'), isFalse);
+    });
+
+    testWidgets('com o dedo, rola em vez de arrastar', (tester) async {
+      await abrir(tester);
+      final dedo = await arrastarAte(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Samba')),
+        kind: PointerDeviceKind.touch,
+      );
+      expect(destacada(tester, 'Samba'), isFalse);
+      await dedo.up();
+      await tester.pumpAndSettle();
+      expect(organizador.pedidos, isEmpty);
     });
   });
 

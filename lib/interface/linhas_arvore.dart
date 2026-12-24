@@ -16,6 +16,7 @@ class LinhaDeItem extends StatelessWidget {
     required this.selecionada,
     required this.aoClicar,
     required this.opcoes,
+    this.destinoDoArraste = false,
     this.edicao,
   });
 
@@ -24,6 +25,9 @@ class LinhaDeItem extends StatelessWidget {
   final bool selecionada;
   final VoidCallback aoClicar;
   final List<OpcaoMenu> Function() opcoes;
+
+  /// O que está sendo arrastado cairia nesta pasta.
+  final bool destinoDoArraste;
 
   /// Campo que fica no lugar do nome enquanto a pessoa renomeia.
   final Widget? edicao;
@@ -44,7 +48,16 @@ class LinhaDeItem extends StatelessWidget {
       expanded: item.ehPasta ? linha.aberta : null,
       selected: selecionada,
       child: Ink(
-        color: selecionada ? cores.secondaryContainer : null,
+        decoration: BoxDecoration(
+          color: destinoDoArraste
+              ? cores.primaryContainer
+              : selecionada
+              ? cores.secondaryContainer
+              : null,
+          border: destinoDoArraste
+              ? Border.all(color: cores.primary, width: 2)
+              : null,
+        ),
         child: InkWell(
           onTap: edicao == null ? aoClicar : null,
           onSecondaryTapUp: edicao == null
