@@ -35,6 +35,29 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     super.dispose();
   }
 
+  /// Leva o item destacado para o meio da tela.
+  void _rolarAte(Destaque? destaque) {
+    if (destaque == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_rolagem.hasClients) return;
+      final indice = ref
+          .read(arvoreProvider)
+          .linhas
+          .indexWhere(
+            (l) => l is LinhaItem && l.item.caminho == destaque.caminho,
+          );
+      if (indice < 0) return;
+      final posicao = _rolagem.position;
+      final meio =
+          (indice + 0.5) * _alturaLinha - posicao.viewportDimension / 2;
+      _rolagem.animateTo(
+        meio.clamp(0.0, posicao.maxScrollExtent),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   void _clicar(ItemArquivo item) {
     final arvore = ref.read(arvoreProvider.notifier);
     if (item.ehPasta) {
@@ -93,6 +116,11 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     ref.listen(arvoreProvider.select((e) => e.raiz), (_, _) {
       if (_rolagem.hasClients) _rolagem.jumpTo(0);
     });
+
+    ref.listen(
+      arvoreProvider.select((e) => e.destaque),
+      (_, destaque) => _rolarAte(destaque),
+    );
 
     if (estado.situacao == SituacaoRaiz.carregando) {
       return const AparecerDepois(
