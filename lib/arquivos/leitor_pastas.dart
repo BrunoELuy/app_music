@@ -76,22 +76,14 @@ ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {
   final nome = p.basename(entidade.path);
   if (nome.startsWith('.')) return null;
 
-  final TipoItem tipo;
+  final TipoItem? tipo;
   if (entidade is Directory) {
     if (_pastasDoSistema.contains(nome.toLowerCase())) return null;
     tipo = TipoItem.pasta;
-  } else if (entidade is File) {
-    switch (p.extension(nome).toLowerCase()) {
-      case '.mp3':
-        tipo = TipoItem.musica;
-      case '.mp4':
-        tipo = TipoItem.video;
-      default:
-        return null;
-    }
   } else {
-    return null;
+    tipo = entidade is File ? tipoDoArquivo(nome) : null;
   }
+  if (tipo == null) return null;
   return ItemArquivo(caminho: p.join(pasta, nome), nome: nome, tipo: tipo);
 }
 
