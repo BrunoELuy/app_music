@@ -123,6 +123,7 @@ class _LinhaDaFila extends StatelessWidget {
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     final (icone, corIcone) = switch (faixa) {
+      FaixaFila(falhou: true) => (Icons.error_outline, cores.error),
       _ when atual => (
         tocando ? Icons.volume_up : Icons.pause,
         cores.onPrimaryContainer,
@@ -148,18 +149,31 @@ class _LinhaDaFila extends StatelessWidget {
                 Icon(icone, size: 22, color: corIcone),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Tooltip(
-                    message: faixa.nome,
-                    child: Text(
-                      faixa.nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: atual ? FontWeight.w600 : null,
-                        color: atual ? cores.onPrimaryContainer : null,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Tooltip(
+                        message: faixa.nome,
+                        child: Text(
+                          faixa.nome,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: atual ? FontWeight.w600 : null,
+                            color: atual ? cores.onPrimaryContainer : null,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (faixa.falhou)
+                        Text(
+                          'Não foi possível tocar',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, color: cores.error),
+                        ),
+                    ],
                   ),
                 ),
                 IconButton(
