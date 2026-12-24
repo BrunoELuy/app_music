@@ -126,6 +126,18 @@ void main() {
       expect(estado().atual?.nome, 'b');
     });
 
+    test('anterior volta ao início depois de 3 segundos', () async {
+      await filaCom('ab', atual: 'b');
+      motor.posicaoEm(4);
+      await player().anterior();
+      expect(estado().atual?.nome, 'b');
+      expect(motor.progresso.value.posicao, Duration.zero);
+
+      motor.posicaoEm(2);
+      await player().anterior();
+      expect(estado().atual?.nome, 'a');
+    });
+
     test('reiniciar em pausa continua em pausa', () async {
       await filaCom('a', atual: 'a');
       await player().alternar();

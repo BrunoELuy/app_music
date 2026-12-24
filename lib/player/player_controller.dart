@@ -17,6 +17,9 @@ final playerProvider = NotifierProvider<PlayerController, EstadoPlayer>(
   PlayerController.new,
 );
 
+/// Depois deste ponto, "Anterior" volta ao início da faixa em vez de trocar.
+const _limiteAnterior = Duration(seconds: 3);
+
 class PlayerController extends Notifier<EstadoPlayer> {
   int _ultimoId = 0;
 
@@ -105,6 +108,15 @@ class PlayerController extends Notifier<EstadoPlayer> {
   Future<void> proxima() async {
     final proxima = state.proxima;
     if (proxima != null) await _abrir(proxima.id, tocar: true);
+  }
+
+  Future<void> anterior() async {
+    final anterior = state.anterior;
+    if (anterior == null || _motor.progresso.value.posicao > _limiteAnterior) {
+      await reiniciar();
+    } else {
+      await _abrir(anterior.id, tocar: true);
+    }
   }
 
   Future<void> reiniciar() async {
