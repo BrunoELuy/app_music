@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../player/player_controller.dart';
 import 'textos.dart';
 
-/// Barra de progresso e botões.
+/// Barra de progresso, botões e volume.
 class ControlesPlayer extends StatelessWidget {
   const ControlesPlayer({super.key});
 
@@ -16,7 +16,15 @@ class ControlesPlayer extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const _BarraProgresso(),
-        const FittedBox(fit: BoxFit.scaleDown, child: _Botoes()),
+        const Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          children: [
+            FittedBox(fit: BoxFit.scaleDown, child: _Botoes()),
+            FittedBox(fit: BoxFit.scaleDown, child: _Volume()),
+          ],
+        ),
       ],
     );
   }
@@ -118,6 +126,49 @@ class _Botoes extends ConsumerWidget {
           iconSize: 36,
           icon: const Icon(Icons.skip_next),
           onPressed: temProxima ? player.proxima : null,
+        ),
+      ],
+    );
+  }
+}
+
+class _Volume extends ConsumerWidget {
+  const _Volume();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final player = ref.read(playerProvider.notifier);
+    final (volume, mudo) = ref.watch(
+      playerProvider.select((e) => (e.volume, e.mudo)),
+    );
+    final semSom = mudo || volume == 0;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: mudo ? 'Ligar o som' : 'Mudo',
+          iconSize: 28,
+          icon: Icon(
+            semSom
+                ? Icons.volume_off
+                : volume < 50
+                ? Icons.volume_down
+                : Icons.volume_up,
+          ),
+          onPressed: player.alternarMudo,
+        ),
+        SizedBox(
+          width: 140,
+          child: Semantics(
+            label: 'Volume',
+            child: Slider(
+              key: const Key('volume'),
+              max: 100,
+              value: mudo ? 0 : volume,
+              onChanged: player.definirVolume,
+              onChangeEnd: (_) => player.gravarVolume(),
+            ),
+          ),
         ),
       ],
     );
