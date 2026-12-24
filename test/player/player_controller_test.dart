@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_music/arquivos/item_arquivo.dart';
 import 'package:app_music/player/estado_player.dart';
 import 'package:app_music/player/player_controller.dart';
@@ -32,7 +34,35 @@ void main() {
 
   PlayerController player() => container.read(playerProvider.notifier);
   EstadoPlayer estado() => container.read(playerProvider);
+  List<String> nomes() => [for (final f in estado().fila) f.nome];
+  int id(String nome) => estado().fila.firstWhere((f) => f.nome == nome).id;
+
+  /// Fila com as faixas de [texto], tocando a de nome [atual].
+  Future<void> filaCom(String texto, {required String atual}) async {
+    player().adicionar([for (final nome in texto.split('')) musica(nome)]);
+    await player().tocarFaixa(id(atual));
+    await pumpEventQueue();
+  }
+
   group('entrar na fila', () {
+    test('clicar toca logo depois da faixa atual, sem limpar a fila', () async {
+      await filaCom('abc', atual: 'b');
+      await player().tocarAgora(musica('x'));
+      expect(nomes(), ['a', 'b', 'x', 'c']);
+      expect(estado().atual?.nome, 'x');
+      expect(motor.arquivo, '/m/x.mp3');
+      expect(motor.tocando, isTrue);
+    });
+
+    test('clique duplo não coloca a música duas vezes', () async {
+      unawaited(player().tocarAgora(musica('a')));
+      await player().tocarAgora(musica('a'));
+      await pumpEventQueue();
+      expect(nomes(), ['a']);
+      expect(motor.abertos, hasLength(1));
+      expect(estado().tocando, isTrue);
+    });
+
     test('adicionar com a fila vazia prepara a primeira em pausa', () async {
       player().adicionar([musica('a'), musica('b')]);
       await pumpEventQueue();

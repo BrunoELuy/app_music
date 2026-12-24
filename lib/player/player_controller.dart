@@ -27,6 +27,18 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   // Fila
 
+  /// Coloca [item] logo depois da faixa atual e toca.
+  Future<void> tocarAgora(ItemArquivo item) async {
+    // Um clique duplo não pode colocar a mesma música duas vezes.
+    final atual = state.atual;
+    if (atual != null && atual.item.caminho == item.caminho) {
+      return tocarFaixa(atual.id);
+    }
+    final faixa = _novaFaixa(item);
+    _inserir(state.indiceAtual + 1, [faixa]);
+    await _abrir(faixa.id, tocar: true);
+  }
+
   void adicionar(List<ItemArquivo> itens) {
     if (itens.isEmpty) return;
     final semAtual = state.idAtual == null;
