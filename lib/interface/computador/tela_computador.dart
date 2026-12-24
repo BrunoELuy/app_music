@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../arquivos/arvore_controller.dart';
 import '../../arquivos/estado_arvore.dart';
+import '../arvore_pastas.dart';
 import '../seletor_pasta.dart';
 
 class TelaComputador extends ConsumerWidget {
@@ -15,7 +16,7 @@ class TelaComputador extends ConsumerWidget {
       body: SafeArea(
         child: switch (situacao) {
           SituacaoRaiz.nenhuma => const _BoasVindas(),
-          _ => const SizedBox.shrink(),
+          _ => const ArvorePastas(),
         },
       ),
     );

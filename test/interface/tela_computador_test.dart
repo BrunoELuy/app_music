@@ -43,6 +43,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('primeira vez: botão grande leva à árvore', (tester) async {
+    await abrir(tester);
+
+    await tester.tap(find.text('Selecionar pasta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rock'), findsOneWidget);
+  });
+
   testWidgets('cancelar a escolha não muda nada', (tester) async {
     escolhida = null;
     await abrir(tester);
@@ -50,5 +58,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Selecionar pasta'), findsOneWidget);
     expect(leitor.lidas, isEmpty);
+  });
+
+  testWidgets('o + e o nome abrem e fecham a pasta', (tester) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    expect(find.text('clipe.mp4'), findsOneWidget);
+    expect(find.byIcon(Icons.remove), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('1.mp3')).dx,
+      greaterThan(tester.getTopLeft(find.text('Rock')).dx),
+    );
+
+    await tester.tap(find.text('Rock'));
+    await tester.pumpAndSettle();
+    expect(find.text('clipe.mp4'), findsNothing);
+    expect(find.byIcon(Icons.add), findsOneWidget);
+  });
+
+  testWidgets('milhares de arquivos: monta só as linhas visíveis', (
+    tester,
+  ) async {
+    leitor.pastas['/m'] = [for (var i = 0; i < 20000; i++) 'Faixa $i.mp3'];
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    expect(
+      find.byIcon(Icons.play_circle_outline).evaluate().length,
+      lessThan(60),
+    );
   });
 }

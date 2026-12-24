@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../arquivos/arvore_controller.dart';
+import '../arquivos/estado_arvore.dart';
+import '../arquivos/item_arquivo.dart';
+
+const _alturaLinha = 40.0;
+
+class ArvorePastas extends ConsumerWidget {
+  const ArvorePastas({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final estado = ref.watch(arvoreProvider);
+    final arvore = ref.read(arvoreProvider.notifier);
+    final linhas = estado.linhas;
+
+    const recuo = 24.0;
+
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        itemExtent: _alturaLinha,
+        itemCount: linhas.length,
+        itemBuilder: (context, i) {
+          final linha = linhas[i];
+          return switch (linha) {
+            LinhaItem(:final item) => _LinhaDeItem(
+              key: ValueKey(item.caminho),
+              linha: linha,
+              recuo: recuo * linha.profundidade,
+              aoClicar: () => item.ehPasta
+                  ? arvore.alternarPasta(item.caminho)
+                  : arvore.selecionar(item.caminho),
+            ),
+            LinhaPastaVazia() || LinhaFalha() => const SizedBox.shrink(),
+          };
+        },
+      ),
+    );
+  }
+}
+
+class _LinhaDeItem extends StatelessWidget {
+  const _LinhaDeItem({
+    super.key,
+    required this.linha,
+    required this.recuo,
+    required this.aoClicar,
+  });
+
+  final LinhaItem linha;
+  final double recuo;
+  final VoidCallback aoClicar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final item = linha.item;
+    final (icone, corIcone) = switch (item.tipo) {
+      TipoItem.pasta => (
+        linha.aberta ? Icons.folder_open : Icons.folder,
+        const Color(0xFFE0A030),
+      ),
+      TipoItem.musica => (Icons.play_circle_outline, cores.primary),
+      TipoItem.video => (Icons.movie_outlined, cores.tertiary),
+    };
+    return Semantics(
+      expanded: item.ehPasta ? linha.aberta : null,
+      child: InkWell(
+        onTap: aoClicar,
+        child: Padding(
+          padding: EdgeInsets.only(left: recuo + 4, right: 12),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                child: item.ehPasta
+                    ? Icon(linha.aberta ? Icons.remove : Icons.add, size: 20)
+                    : null,
+              ),
+              Icon(icone, size: 24, color: corIcone),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  item.nome,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
