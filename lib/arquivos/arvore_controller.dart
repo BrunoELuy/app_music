@@ -62,6 +62,11 @@ class ArvoreController extends Notifier<EstadoArvore> {
     }
   }
 
+  Future<void> tentarDeNovo() async {
+    final raiz = _raiz;
+    if (raiz != null) await abrirRaiz(raiz);
+  }
+
   Future<void> alternarPasta(String caminho) async {
     _selecionado = caminho;
     if (_abertas.remove(caminho)) {
