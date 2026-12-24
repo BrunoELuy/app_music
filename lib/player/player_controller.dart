@@ -55,6 +55,20 @@ class PlayerController extends Notifier<EstadoPlayer> {
     if (semAtual) _abrir(faixas.first.id, tocar: false);
   }
 
+  /// [destino] é a posição final da faixa, já sem contar o lugar de onde ela
+  /// saiu.
+  void mover(int id, int destino) {
+    final fila = [...state.fila];
+    final origem = fila.indexWhere((f) => f.id == id);
+    if (origem < 0) return;
+    final faixa = fila.removeAt(origem);
+    fila.insert(destino.clamp(0, fila.length), faixa);
+    _mudarFila(fila);
+  }
+
+  void moverParaInicio(int id) => mover(id, 0);
+  void moverParaFinal(int id) => mover(id, state.fila.length - 1);
+
   // Reprodução
 
   Future<void> tocarFaixa(int id) async {

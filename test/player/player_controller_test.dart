@@ -80,4 +80,18 @@ void main() {
       expect(motor.tocando, isTrue);
     });
   });
+
+  group('mexer na fila', () {
+    test('reordenar mantém a faixa atual', () async {
+      await filaCom('abcd', atual: 'b');
+      player().mover(id('b'), 3);
+      expect(nomes(), ['a', 'c', 'd', 'b']);
+      player().moverParaInicio(id('d'));
+      expect(nomes(), ['d', 'a', 'c', 'b']);
+      player().moverParaFinal(id('a'));
+      expect(nomes(), ['d', 'c', 'b', 'a']);
+      expect(estado().atual?.nome, 'b');
+      expect(motor.tocando, isTrue);
+    });
+  });
 }
