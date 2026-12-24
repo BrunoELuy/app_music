@@ -266,4 +266,16 @@ void main() {
     expect(estado().atual?.nome, 'a');
     expect(estado().fila.any((f) => f.falhou), isFalse);
   });
+
+  group('lembrar', () {
+    test('a fila e a faixa são gravadas a cada mudança', () async {
+      await filaCom('abc', atual: 'b');
+      expect(preferencias.fila, ['/m/a.mp3', '/m/b.mp3', '/m/c.mp3']);
+      expect(preferencias.faixaAtual, 1);
+      player().moverParaInicio(id('c'));
+      await pumpEventQueue();
+      expect(preferencias.fila.first, '/m/c.mp3');
+      expect(preferencias.faixaAtual, 2);
+    });
+  });
 }

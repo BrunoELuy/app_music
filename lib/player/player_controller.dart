@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../arquivos/item_arquivo.dart';
+import '../preferencias/preferencias.dart';
 import 'estado_player.dart';
 import 'motor.dart';
 import 'motor_media_kit.dart';
@@ -25,6 +27,9 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   /// Número da última faixa aberta, para ignorar o resultado das anteriores.
   int _abertura = 0;
+
+  bool _gravando = false;
+  bool _gravarDeNovo = false;
 
   Motor get _motor => ref.read(motorProvider);
 
@@ -85,6 +90,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
         tocando: false,
         terminou: false,
       );
+      _gravarFila();
       _motor.parar();
     }
   }
@@ -187,6 +193,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   void _mudarFila(List<FaixaFila> fila) {
     state = state.copyWith(fila: fila);
+    _gravarFila();
   }
 
   Future<void> _tocar() async {
@@ -206,6 +213,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
         tocando: tocar,
         terminou: false,
       );
+      _gravarFila();
       final abriu = await _motor.abrir(faixa.item.caminho, tocar: tocar);
       if (!ref.mounted || abertura != _abertura) return;
       _marcar(idFaixa, falhou: !abriu);
@@ -232,6 +240,33 @@ class PlayerController extends Notifier<EstadoPlayer> {
       proxima();
     } else {
       state = state.copyWith(tocando: false, terminou: true);
+    }
+  }
+
+  /// Grava uma vez por vez. Mudanças feitas durante a gravação entram juntas na
+  /// seguinte.
+  Future<void> _gravarFila() async {
+    _gravarDeNovo = true;
+    if (_gravando) return;
+    _gravando = true;
+    while (_gravarDeNovo && ref.mounted) {
+      _gravarDeNovo = false;
+      final atual = state.indiceAtual;
+      await _semFalhar(
+        () => ref.read(preferenciasProvider).salvarFila([
+          for (final f in state.fila) f.item.caminho,
+        ], atual < 0 ? null : atual),
+      );
+    }
+    _gravando = false;
+  }
+
+  /// Não conseguir gravar uma preferência não pode atrapalhar a música.
+  Future<void> _semFalhar(Future<void> Function() gravar) async {
+    try {
+      await gravar();
+    } catch (erro) {
+      debugPrint('Não foi possível gravar as preferências: $erro');
     }
   }
 }
