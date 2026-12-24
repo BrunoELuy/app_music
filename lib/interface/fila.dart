@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../arquivos/item_arquivo.dart';
 import '../player/estado_player.dart';
 import '../player/player_controller.dart';
+import 'menu.dart';
 
 const _alturaFaixa = 48.0;
 
@@ -70,6 +71,27 @@ class _FilaState extends ConsumerState<Fila> {
                         tocando: tocando,
                         aoClicar: () => player.tocarFaixa(faixa.id),
                         aoRemover: () => player.remover(faixa.id),
+                        opcoes: () => [
+                          OpcaoMenu(
+                            Icons.vertical_align_top,
+                            'Mover para o início',
+                            i == 0
+                                ? null
+                                : () => player.moverParaInicio(faixa.id),
+                          ),
+                          OpcaoMenu(
+                            Icons.vertical_align_bottom,
+                            'Mover para o final',
+                            i == fila.length - 1
+                                ? null
+                                : () => player.moverParaFinal(faixa.id),
+                          ),
+                          OpcaoMenu(
+                            Icons.close,
+                            'Remover da fila',
+                            () => player.remover(faixa.id),
+                          ),
+                        ],
                       ),
                     );
                   },
@@ -87,6 +109,7 @@ class _LinhaDaFila extends StatelessWidget {
     required this.tocando,
     required this.aoClicar,
     required this.aoRemover,
+    required this.opcoes,
   });
 
   final FaixaFila faixa;
@@ -94,6 +117,7 @@ class _LinhaDaFila extends StatelessWidget {
   final bool tocando;
   final VoidCallback aoClicar;
   final VoidCallback aoRemover;
+  final List<OpcaoMenu> Function() opcoes;
 
   @override
   Widget build(BuildContext context) {
@@ -115,6 +139,8 @@ class _LinhaDaFila extends StatelessWidget {
         color: atual ? cores.primaryContainer : Colors.transparent,
         child: InkWell(
           onTap: aoClicar,
+          onSecondaryTapUp: (toque) =>
+              abrirMenu(context, toque.globalPosition, opcoes()),
           child: Padding(
             padding: const EdgeInsets.only(left: 16, right: 4),
             child: Row(
@@ -147,6 +173,7 @@ class _LinhaDaFila extends StatelessWidget {
                   icon: const Icon(Icons.close),
                   onPressed: aoRemover,
                 ),
+                BotaoMenu(opcoes: opcoes),
               ],
             ),
           ),
