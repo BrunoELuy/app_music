@@ -20,7 +20,7 @@ void mostrarAviso(
         width: math.min(560, tela - 32),
         // Com ação, o padrão do Flutter é ficar na tela até ser fechado.
         persist: false,
-        duration: Duration(seconds: acao == null ? 4 : 8),
+        duration: Duration(seconds: acao == null ? 5 : 10),
       ),
     );
 }
