@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../arquivos/arvore_controller.dart';
+import 'avisos.dart';
 
 /// Abre a janela do sistema para escolher uma pasta. Null se a pessoa cancelar.
 typedef SeletorPasta = Future<String?> Function(String? pastaInicial);
@@ -44,14 +45,10 @@ class _BotaoSelecionarPastaState extends ConsumerState<BotaoSelecionarPasta> {
       );
     } catch (erro) {
       debugPrint('Falha ao abrir o seletor de pastas: $erro');
-      mensagens.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Não foi possível abrir a janela de pastas. '
-            'Feche o aplicativo, abra de novo e tente outra vez.',
-            style: TextStyle(fontSize: 16),
-          ),
-        ),
+      mostrarAviso(
+        mensagens,
+        'Não foi possível abrir a janela de pastas. '
+        'Feche o aplicativo, abra de novo e tente outra vez.',
       );
     }
     if (mounted) setState(() => _escolhendo = false);

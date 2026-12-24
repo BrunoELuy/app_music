@@ -1,0 +1,26 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+/// Recado curto no rodapé. Um recado novo tira o anterior da frente.
+void mostrarAviso(
+  ScaffoldMessengerState mensagens,
+  String texto, {
+  SnackBarAction? acao,
+}) {
+  final tela = MediaQuery.sizeOf(mensagens.context).width;
+  mensagens
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(texto, style: const TextStyle(fontSize: 16)),
+        action: acao,
+        behavior: SnackBarBehavior.floating,
+        // Estreito, para cobrir pouco da fila.
+        width: math.min(560, tela - 32),
+        // Com ação, o padrão do Flutter é ficar na tela até ser fechado.
+        persist: false,
+        duration: Duration(seconds: acao == null ? 4 : 8),
+      ),
+    );
+}
