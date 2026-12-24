@@ -183,6 +183,25 @@ void main() {
   Finder naFila(String nome) =>
       find.descendant(of: find.byType(Fila), matching: find.text(nome));
 
+  testWidgets('clicar numa música toca e a mostra à direita', (tester) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    expect(find.text('Nenhuma música tocando'), findsOneWidget);
+
+    await tester.tap(find.text('solta.mp3'));
+    await tester.pumpAndSettle();
+    expect(motor.arquivo, '/m/solta.mp3');
+    expect(motor.tocando, isTrue);
+    expect(naFila('solta'), findsOneWidget);
+    expect(find.text('Nenhuma música tocando'), findsNothing);
+    expect(find.text('3:00'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pausar'));
+    await tester.pumpAndSettle();
+    expect(motor.tocando, isFalse);
+    expect(find.byTooltip('Tocar'), findsOneWidget);
+  });
+
   testWidgets('fila: arrastar muda a ordem e o X remove', (tester) async {
     preferencias
       ..ultimaPasta = '/m'
@@ -206,6 +225,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(preferencias.fila, ['/m/c.mp3', '/m/a.mp3']);
     expect(motor.tocando, isFalse, reason: 'arrastar não é clicar');
+  });
+
+  testWidgets('arquivo que falhou aparece marcado', (tester) async {
+    motor.ruins.add('/m/solta.mp3');
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    await tester.tap(find.text('solta.mp3'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não foi possível tocar'), findsOneWidget);
   });
 
   testWidgets('tela cheia: só para vídeo, e Esc volta', (tester) async {

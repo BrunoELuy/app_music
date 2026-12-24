@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
+import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
 import 'textos.dart';
 
@@ -32,10 +33,19 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     super.dispose();
   }
 
+  void _clicar(ItemArquivo item) {
+    final arvore = ref.read(arvoreProvider.notifier);
+    if (item.ehPasta) {
+      arvore.alternarPasta(item.caminho);
+    } else {
+      arvore.selecionar(item.caminho);
+      ref.read(playerProvider.notifier).tocarAgora(item);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final estado = ref.watch(arvoreProvider);
-    final arvore = ref.read(arvoreProvider.notifier);
     final linhas = estado.linhas;
 
     // Outra pasta principal começa do topo.
@@ -84,9 +94,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
                       linha: linha,
                       recuo: recuo * linha.profundidade,
                       selecionada: item.caminho == estado.selecionado,
-                      aoClicar: () => item.ehPasta
-                          ? arvore.alternarPasta(item.caminho)
-                          : arvore.selecionar(item.caminho),
+                      aoClicar: () => _clicar(item),
                     ),
                     LinhaPastaVazia() => _LinhaDeAviso(
                       texto: 'Nenhuma música aqui',
@@ -142,7 +150,7 @@ class _LinhaDeItem extends StatelessWidget {
         child: InkWell(
           onTap: aoClicar,
           child: Padding(
-            padding: EdgeInsets.only(left: recuo + 4, right: 12),
+            padding: EdgeInsets.only(left: recuo + 4, right: 4),
             child: Row(
               children: [
                 SizedBox(
