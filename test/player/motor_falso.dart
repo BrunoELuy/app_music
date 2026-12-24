@@ -38,7 +38,11 @@ class MotorFalso implements Motor {
   }
 
   @override
-  Future<bool> abrir(String caminho, {required bool tocar}) async {
+  Future<bool> abrir(
+    String caminho, {
+    required bool tocar,
+    Duration posicao = Duration.zero,
+  }) async {
     abertos.add(caminho);
     progresso.value = const Progresso();
     await esperas[caminho]?.future;
@@ -48,7 +52,7 @@ class MotorFalso implements Motor {
     }
     arquivo = caminho;
     tocando = tocar;
-    progresso.value = const Progresso(Duration.zero, Duration(minutes: 3));
+    progresso.value = Progresso(posicao, const Duration(minutes: 3));
     return true;
   }
 

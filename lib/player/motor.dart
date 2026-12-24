@@ -32,7 +32,11 @@ abstract interface class Motor {
 
   /// Devolve false se o arquivo não pôde ser aberto ou se outro foi pedido
   /// antes de este abrir. Nunca lança.
-  Future<bool> abrir(String caminho, {required bool tocar});
+  Future<bool> abrir(
+    String caminho, {
+    required bool tocar,
+    Duration posicao = Duration.zero,
+  });
 
   Future<void> tocar();
   Future<void> pausar();

@@ -67,7 +67,11 @@ class MotorMediaKit implements Motor {
   }
 
   @override
-  Future<bool> abrir(String caminho, {required bool tocar}) {
+  Future<bool> abrir(
+    String caminho, {
+    required bool tocar,
+    Duration posicao = Duration.zero,
+  }) {
     final vez = ++_abertura;
     _abrindo = true;
     _imagem.value = TipoImagem.nenhuma;
@@ -75,7 +79,7 @@ class MotorMediaKit implements Motor {
     return _emOrdem(() async {
       if (vez != _abertura) return false;
       try {
-        return await _carregar(caminho, vez, tocar: tocar);
+        return await _carregar(caminho, vez, tocar: tocar, posicao: posicao);
       } catch (erro) {
         debugPrint('Falha ao abrir $caminho: $erro');
         return false;
@@ -85,12 +89,20 @@ class MotorMediaKit implements Motor {
     });
   }
 
-  Future<bool> _carregar(String caminho, int vez, {required bool tocar}) async {
+  Future<bool> _carregar(
+    String caminho,
+    int vez, {
+    required bool tocar,
+    required Duration posicao,
+  }) async {
     if (!await File(caminho).exists()) {
       await _player.stop();
       return false;
     }
-    await _player.open(Media(caminho), play: tocar);
+    await _player.open(
+      Media(caminho, start: posicao == Duration.zero ? null : posicao),
+      play: tocar,
+    );
 
     // Os erros que o media_kit avisa incluem defeitos pequenos, que não impedem
     // de tocar. O sinal seguro é este: se não conseguiu abrir, o libmpv volta a
