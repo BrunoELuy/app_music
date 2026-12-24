@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../arquivos/item_arquivo.dart';
 import '../preferencias/preferencias.dart';
@@ -33,6 +34,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   Motor get _motor => ref.read(motorProvider);
 
+  /// Volta com a fila, a faixa e o volume da última vez, em pausa.
   @override
   EstadoPlayer build() {
     final fim = _motor.terminou.listen((_) => _aoTerminar());
@@ -42,7 +44,26 @@ class PlayerController extends Notifier<EstadoPlayer> {
     final volume = (preferencias.volume ?? 100).clamp(0.0, 100.0);
     _motor.definirVolume(volume);
 
-    return EstadoPlayer(volume: volume);
+    final fila = [
+      for (final caminho in preferencias.fila)
+        _novaFaixa(
+          ItemArquivo(
+            caminho: caminho,
+            nome: p.basename(caminho),
+            tipo: tipoDoArquivo(caminho) ?? TipoItem.musica,
+          ),
+        ),
+    ];
+    final faixa = preferencias.faixaAtual;
+    final idAtual = faixa != null && faixa >= 0 && faixa < fila.length
+        ? fila[faixa].id
+        : null;
+    if (idAtual != null) {
+      Future.microtask(() {
+        if (ref.mounted && _abertura == 0) _abrir(idAtual, tocar: false);
+      });
+    }
+    return EstadoPlayer(fila: fila, idAtual: idAtual, volume: volume);
   }
 
   // Fila

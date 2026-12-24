@@ -277,5 +277,27 @@ void main() {
       expect(preferencias.fila.first, '/m/c.mp3');
       expect(preferencias.faixaAtual, 2);
     });
+
+    test('ao reabrir, volta em pausa', () async {
+      preferencias
+        ..fila = ['/m/a.mp3', '/m/clipe.mp4']
+        ..faixaAtual = 1
+        ..volume = 40;
+      expect(estado().atual?.item.tipo, TipoItem.video);
+      await pumpEventQueue();
+      expect(motor.arquivo, '/m/clipe.mp4');
+      expect(motor.tocando, isFalse);
+      expect(motor.volume, 40);
+      expect(estado().tocando, isFalse);
+    });
+
+    test('preferências sem sentido não impedem de abrir', () {
+      preferencias
+        ..fila = ['/m/a.mp3']
+        ..faixaAtual = 9
+        ..volume = -5;
+      expect(estado().atual, isNull);
+      expect(estado().volume, 0);
+    });
   });
 }
