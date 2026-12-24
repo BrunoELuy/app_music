@@ -1,6 +1,7 @@
 import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/computador/painel_dividido.dart';
+import 'package:app_music/interface/dica.dart';
 import 'package:app_music/interface/fila.dart';
 import 'package:app_music/interface/seletor_pasta.dart';
 import 'package:app_music/interface/tela_cheia.dart';
@@ -48,7 +49,9 @@ void main() {
         overrides: [
           preferenciasProvider.overrideWithValue(preferencias),
           leitorPastasProvider.overrideWithValue(leitor),
-          seletorPastaProvider.overrideWithValue((_) async => escolhida),
+          seletorPastaProvider.overrideWithValue(
+            (_, {required botao}) async => escolhida,
+          ),
           motorProvider.overrideWithValue(motor),
           imagemProvider.overrideWithValue(
             ({required video}) => const SizedBox.expand(),
@@ -185,6 +188,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder comDica(String texto) =>
+      find.byWidgetPredicate((w) => w is Dica && w.texto == texto);
+
   Finder naFila(String nome) =>
       find.descendant(of: find.byType(Fila), matching: find.text(nome));
 
@@ -207,6 +213,51 @@ void main() {
     expect(find.byTooltip('Tocar'), findsOneWidget);
   });
 
+  Future<TestGesture> pararMouseEm(WidgetTester tester, Finder onde) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(onde));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    return mouse;
+  }
+
+  testWidgets('a dica de uma linha não atrapalha o clique na de baixo', (
+    tester,
+  ) async {
+    final comprido = 'nome comprido ' * 12;
+    leitor.pastas['/m'] = ['${comprido}1.mp3', '${comprido}2.mp3'];
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    final linhas = find.textContaining('nome comprido');
+    final deBaixo = tester.getCenter(linhas.at(1));
+    final mouse = await pararMouseEm(tester, linhas.first);
+    expect(linhas, findsNWidgets(3), reason: 'as duas linhas e a dica');
+
+    await mouse.moveTo(deBaixo);
+    await mouse.down(deBaixo);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(motor.arquivo, '/m/${comprido}2.mp3');
+  });
+
+  testWidgets('nome que cabe inteiro não tem dica', (tester) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    await pararMouseEm(tester, find.text('solta.mp3'));
+    expect(find.text('solta.mp3'), findsOneWidget);
+  });
+
+  testWidgets('os botões das linhas dizem o que fazem', (tester) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    final mouse = await pararMouseEm(tester, comDica('Mais opções').first);
+    expect(find.text('Mais opções'), findsOneWidget);
+    await mouse.moveTo(const Offset(1000, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Mais opções'), findsNothing);
+  });
+
   testWidgets('menus da árvore: pasta inteira e tocar a seguir', (
     tester,
   ) async {
@@ -220,7 +271,7 @@ void main() {
     expect(find.text('2 músicas adicionadas à fila.'), findsOneWidget);
     expect(motor.tocando, isFalse);
 
-    await tester.tap(find.byTooltip('Mais opções').at(1));
+    await tester.tap(comDica('Mais opções').at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tocar a seguir'));
     await tester.pumpAndSettle();
@@ -250,7 +301,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(preferencias.fila, ['/m/b.mp3', '/m/c.mp3', '/m/a.mp3']);
 
-    await tester.tap(find.byTooltip('Remover da fila').first);
+    await tester.tap(comDica('Remover da fila').first);
     await tester.pumpAndSettle();
     expect(preferencias.fila, ['/m/c.mp3', '/m/a.mp3']);
     expect(motor.tocando, isFalse, reason: 'arrastar não é clicar');

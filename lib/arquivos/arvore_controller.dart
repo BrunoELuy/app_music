@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../preferencias/preferencias.dart';
+import 'caminhos.dart';
 import 'estado_arvore.dart';
 import 'item_arquivo.dart';
 import 'leitor_pastas.dart';
@@ -98,6 +99,13 @@ class ArvoreController extends Notifier<EstadoArvore> {
     if (await _ler([caminho])) _emitir();
   }
 
+  /// Abre sem mudar a seleção e sem fechar, se já estiver aberta.
+  Future<void> abrirPasta(String caminho) async {
+    if (!_abertas.add(caminho)) return;
+    _emitir();
+    if (await _ler([caminho])) _emitir();
+  }
+
   void selecionar(String caminho) {
     _selecionado = caminho;
     _emitir();
@@ -137,6 +145,45 @@ class ArvoreController extends Notifier<EstadoArvore> {
       if (p.equals(item.nome, nome)) return item;
     }
     return null;
+  }
+
+  /// Mostra o resultado de [de] ter passado a ser [para]. As pastas que estavam
+  /// abertas continuam abertas no lugar novo.
+  Future<void> mudouDeLugar(String de, String para) async {
+    final raiz = _raiz;
+    if (raiz == null || _situacao != SituacaoRaiz.pronta) return;
+    String? conhecida(String pasta) {
+      for (final lida in _leituras.keys) {
+        if (p.equals(lida, pasta)) return lida;
+      }
+      return null;
+    }
+
+    final origem = conhecida(p.dirname(de));
+    final destino = conhecida(p.dirname(para));
+    // O mesmo caminho pode ter sido escrito de outro jeito pela janela do
+    // sistema; na árvore vale o jeito dela.
+    final novo = destino == null ? para : p.join(destino, p.basename(para));
+    if (!await _ler([?origem, if (destino != origem) ?destino])) return;
+
+    final abertas = {
+      for (final pasta in _abertas) depoisDaMudanca(pasta, de, novo),
+    }..removeWhere((pasta) => !p.isWithin(raiz, pasta));
+    _abertas
+      ..clear()
+      ..addAll(abertas);
+    _leituras.removeWhere((pasta, _) => estaEm(de, pasta));
+    final selecionado = _selecionado;
+    if (selecionado != null && estaEm(de, selecionado)) {
+      _selecionado = depoisDaMudanca(selecionado, de, novo);
+      _destaque = Destaque(_selecionado!);
+    }
+    final aLer = [
+      for (final pasta in abertas)
+        if (!_leituras.containsKey(pasta)) pasta,
+    ];
+    if (aLer.isNotEmpty && !await _ler(aLer)) return;
+    _emitir();
   }
 
   /// Lê de novo a raiz e as pastas abertas, sem fechar nada.

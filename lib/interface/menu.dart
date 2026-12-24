@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'dica.dart';
+
 class OpcaoMenu {
   const OpcaoMenu(this.icone, this.texto, this.aoEscolher);
 
@@ -52,20 +54,22 @@ class BotaoMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Mais opções',
-      iconSize: 22,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-      icon: const Icon(Icons.more_vert),
-      onPressed: () {
-        final botao = context.findRenderObject()! as RenderBox;
-        abrirMenu(
-          context,
-          botao.localToGlobal(botao.size.bottomLeft(Offset.zero)),
-          opcoes(),
-        );
-      },
+    return Dica(
+      texto: 'Mais opções',
+      child: IconButton(
+        iconSize: 22,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        icon: const Icon(Icons.more_vert),
+        onPressed: () {
+          final botao = context.findRenderObject()! as RenderBox;
+          abrirMenu(
+            context,
+            botao.localToGlobal(botao.size.bottomLeft(Offset.zero)),
+            opcoes(),
+          );
+        },
+      ),
     );
   }
 }

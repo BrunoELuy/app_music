@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
+import 'caminhos.dart';
 import 'item_arquivo.dart';
 import 'ordem_natural.dart';
 
@@ -61,7 +62,7 @@ MusicasDaPasta _lerMusicas(String raiz) {
   /// [acima] tem o endereço real das pastas que levam até aqui, para um atalho
   /// que aponta para uma delas não prender a leitura em círculo.
   void percorrer(String caminho, Set<String> acima) {
-    final real = _enderecoReal(caminho);
+    final real = enderecoReal(caminho);
     if (acima.contains(real)) return;
     switch (_lerPasta(caminho)) {
       case FalhaLeitura():
@@ -81,21 +82,13 @@ MusicasDaPasta _lerMusicas(String raiz) {
   return MusicasDaPasta(musicas, houveFalha: houveFalha);
 }
 
-String _enderecoReal(String caminho) {
-  try {
-    return Directory(caminho).resolveSymbolicLinksSync();
-  } on FileSystemException {
-    return caminho;
-  }
-}
-
 const _pastasDoSistema = {r'$recycle.bin', 'system volume information'};
 
 ResultadoLeitura _lerPasta(String caminho) {
   final pasta = Directory(caminho);
   try {
     final itens = [
-      for (final entidade in Directory(_paraListar(caminho)).listSync())
+      for (final entidade in Directory(caminhoDoSistema(caminho)).listSync())
         ?_paraItem(caminho, entidade),
     ];
     return PastaLida(_ordenar(itens));
@@ -107,20 +100,6 @@ ResultadoLeitura _lerPasta(String caminho) {
       pasta.existsSync() ? MotivoFalha.outro : MotivoFalha.naoExiste,
     );
   }
-}
-
-/// No Windows, listar uma pasta com caminho de uns 250 caracteres ou mais só
-/// funciona com o prefixo `\\?\`. As outras operações do Dart já cuidam disso.
-String _paraListar(String caminho) {
-  if (!Platform.isWindows ||
-      caminho.length < 240 ||
-      caminho.startsWith(r'\\?\')) {
-    return caminho;
-  }
-  final completo = p.normalize(p.absolute(caminho));
-  return completo.startsWith(r'\\')
-      ? r'\\?\UNC\' + completo.substring(2)
-      : r'\\?\' + completo;
 }
 
 ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {

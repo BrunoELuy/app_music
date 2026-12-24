@@ -1,18 +1,27 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../arquivos/arvore_controller.dart';
+import '../arquivos/caminhos.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
+import '../arquivos/nomes.dart';
 import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
 import 'avisos.dart';
+import 'linhas_arvore.dart';
 import 'menu.dart';
+import 'organizar.dart';
 import 'textos.dart';
 
 const _alturaLinha = 40.0;
+const _margemLista = 8.0;
 const _recuoMaximo = 24.0;
 
 /// Espaço que sempre sobra para o ícone e o nome, por mais funda que seja a
@@ -28,14 +37,35 @@ class ArvorePastas extends ConsumerStatefulWidget {
 
 class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   final _rolagem = ScrollController();
+  final _chaveLista = GlobalKey();
+
+  /// Caminho do item que está sendo renomeado.
+  String? _renomeando;
+
+  // Arrastar: pasta onde o item cairia, onde está o mouse, a pasta fechada que
+  // vai se abrir se ele parar em cima dela e a rolagem perto das bordas.
+  String? _destino;
+  DragTargetDetails<ItemArquivo>? _arraste;
+  String? _pastaParada;
+  Timer? _abrirParada;
+  Timer? _rolar;
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_aoTeclar);
+  }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_aoTeclar);
+    _abrirParada?.cancel();
+    _rolar?.cancel();
     _rolagem.dispose();
     super.dispose();
   }
 
-  /// Leva o item destacado para o meio da tela.
+  /// Se o item destacado não aparece, leva-o para o meio da tela.
   void _rolarAte(Destaque? destaque) {
     if (destaque == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -48,8 +78,12 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           );
       if (indice < 0) return;
       final posicao = _rolagem.position;
-      final meio =
-          (indice + 0.5) * _alturaLinha - posicao.viewportDimension / 2;
+      final topo = _margemLista + indice * _alturaLinha;
+      final visivel =
+          topo >= posicao.pixels &&
+          topo + _alturaLinha <= posicao.pixels + posicao.viewportDimension;
+      if (visivel) return;
+      final meio = topo + _alturaLinha / 2 - posicao.viewportDimension / 2;
       _rolagem.animateTo(
         meio.clamp(0.0, posicao.maxScrollExtent),
         duration: const Duration(milliseconds: 250),
@@ -57,6 +91,144 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
       );
     });
   }
+
+  // Renomear
+
+  /// O F2 vale na tela toda, não só com o foco na árvore.
+  bool _aoTeclar(KeyEvent tecla) {
+    if (tecla is! KeyDownEvent ||
+        tecla.logicalKey != LogicalKeyboardKey.f2 ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return false;
+    }
+    final estado = ref.read(arvoreProvider);
+    for (final linha in estado.linhas) {
+      if (linha is LinhaItem && linha.item.caminho == estado.selecionado) {
+        _comecarARenomear(linha.item);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _comecarARenomear(ItemArquivo item) {
+    ref.read(arvoreProvider.notifier).selecionar(item.caminho);
+    setState(() => _renomeando = item.caminho);
+    _rolarAte(Destaque(item.caminho));
+  }
+
+  void _pararDeRenomear() => setState(() => _renomeando = null);
+
+  bool _confirmarNome(ItemArquivo item, String nome) {
+    final (antes, extensao) = separarExtensao(item.nome, ehPasta: item.ehPasta);
+    if (nome != antes) {
+      final problema = problemaNoNome(nome, extensao: extensao);
+      if (problema != null) {
+        mostrarAviso(
+          ScaffoldMessenger.of(context),
+          textoProblemaNome(problema),
+        );
+        return false;
+      }
+      renomearItem(context, ref, item, '$nome$extensao');
+    }
+    _pararDeRenomear();
+    return true;
+  }
+
+  // Arrastar
+
+  void _aoArrastar(DragTargetDetails<ItemArquivo> arraste) {
+    _arraste = arraste;
+    final linhas = ref.read(arvoreProvider).linhas;
+    final lista = _chaveLista.currentContext!.findRenderObject()! as RenderBox;
+    final y = lista.globalToLocal(arraste.offset).dy;
+    final indice = ((y + _rolagem.offset - _margemLista) / _alturaLinha)
+        .floor();
+
+    final item = arraste.data;
+    final pasta = _pastaDaLinha(linhas, indice);
+    final serve =
+        !p.equals(pasta, p.dirname(item.caminho)) &&
+        !(item.ehPasta && estaEm(item.caminho, pasta));
+    if ((serve ? pasta : null) != _destino) {
+      setState(() => _destino = serve ? pasta : null);
+    }
+
+    final linha = indice >= 0 && indice < linhas.length ? linhas[indice] : null;
+    _abrirSeParar(
+      linha is LinhaItem && linha.item.ehPasta && !linha.aberta && serve
+          ? pasta
+          : null,
+    );
+    _rolarNaBorda(y, lista.size.height);
+  }
+
+  /// A pasta que recebe o que for solto na linha [indice]: ela mesma, se for
+  /// uma pasta, ou a pasta onde a linha está. Fora das linhas, a principal.
+  String _pastaDaLinha(List<LinhaArvore> linhas, int indice) {
+    final raiz = ref.read(arvoreProvider).raiz!;
+    if (indice < 0 || indice >= linhas.length) return raiz;
+    final linha = linhas[indice];
+    if (linha case LinhaItem(:final item) when item.ehPasta) {
+      return item.caminho;
+    }
+    for (var i = indice - 1; i >= 0; i--) {
+      if (linhas[i] case LinhaItem(
+        :final item,
+        :final profundidade,
+      ) when item.ehPasta && profundidade == linha.profundidade - 1) {
+        return item.caminho;
+      }
+    }
+    return raiz;
+  }
+
+  void _abrirSeParar(String? pasta) {
+    if (pasta == _pastaParada) return;
+    _pastaParada = pasta;
+    _abrirParada?.cancel();
+    if (pasta == null) return;
+    _abrirParada = Timer(
+      const Duration(milliseconds: 700),
+      () => ref.read(arvoreProvider.notifier).abrirPasta(pasta),
+    );
+  }
+
+  void _rolarNaBorda(double y, double altura) {
+    const borda = 36.0;
+    final passo = y < borda
+        ? -8.0
+        : y > altura - borda
+        ? 8.0
+        : 0.0;
+    _rolar?.cancel();
+    if (passo == 0) return;
+    _rolar = Timer.periodic(const Duration(milliseconds: 16), (_) {
+      final posicao = _rolagem.position;
+      final novo = (posicao.pixels + passo).clamp(0.0, posicao.maxScrollExtent);
+      if (novo == posicao.pixels) return;
+      _rolagem.jumpTo(novo);
+      // As linhas andaram sob o mouse parado.
+      if (_arraste case final arraste?) _aoArrastar(arraste);
+    });
+  }
+
+  void _soltarArraste() {
+    _arraste = null;
+    _abrirSeParar(null);
+    _rolar?.cancel();
+    if (mounted && _destino != null) setState(() => _destino = null);
+  }
+
+  void _aoSoltar(DragTargetDetails<ItemArquivo> arraste) {
+    _aoArrastar(arraste);
+    final destino = _destino;
+    _soltarArraste();
+    if (destino != null) moverItem(context, ref, arraste.data, destino);
+  }
+
+  // Menus e cliques
 
   void _clicar(ItemArquivo item) {
     final arvore = ref.read(arvoreProvider.notifier);
@@ -83,6 +255,18 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
 
   List<OpcaoMenu> _opcoes(ItemArquivo item) {
     final player = ref.read(playerProvider.notifier);
+    final mudar = [
+      OpcaoMenu(
+        Icons.drive_file_rename_outline,
+        'Renomear',
+        () => _comecarARenomear(item),
+      ),
+      OpcaoMenu(
+        Icons.drive_file_move_outline,
+        'Mover para...',
+        () => escolherOndeMover(context, ref, item),
+      ),
+    ];
     if (item.ehPasta) {
       return [
         OpcaoMenu(
@@ -90,6 +274,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           'Adicionar tudo à fila',
           () => _adicionarPasta(item),
         ),
+        ...mudar,
       ];
     }
     return [
@@ -104,6 +289,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
         'Adicionar à fila',
         () => player.adicionar([item]),
       ),
+      ...mudar,
     ];
   }
 
@@ -144,183 +330,139 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
             data: const ScrollbarThemeData(
               thumbVisibility: WidgetStatePropertyAll(true),
             ),
-            child: ListView.builder(
-              controller: _rolagem,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemExtent: _alturaLinha,
-              itemCount: linhas.length,
-              itemBuilder: (context, i) {
-                final linha = linhas[i];
-                return CustomPaint(
-                  painter: _LinhasGuia(
-                    niveis: linha.profundidade,
-                    recuo: recuo,
-                    cor: Theme.of(context).colorScheme.outlineVariant,
+            child: DragTarget<ItemArquivo>(
+              key: _chaveLista,
+              onMove: _aoArrastar,
+              onLeave: (_) => _soltarArraste(),
+              onAcceptWithDetails: _aoSoltar,
+              builder: (context, _, _) => DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: _destino != null && _destino == estado.raiz
+                      ? Border.all(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2,
+                        )
+                      : null,
+                ),
+                child: ListView.builder(
+                  controller: _rolagem,
+                  padding: const EdgeInsets.symmetric(vertical: _margemLista),
+                  itemExtent: _alturaLinha,
+                  itemCount: linhas.length,
+                  itemBuilder: (context, i) => _montarLinha(
+                    linhas[i],
+                    recuo,
+                    selecionado: estado.selecionado,
                   ),
-                  child: switch (linha) {
-                    LinhaItem(:final item) => _LinhaDeItem(
-                      key: ValueKey(item.caminho),
-                      linha: linha,
-                      recuo: recuo * linha.profundidade,
-                      selecionada: item.caminho == estado.selecionado,
-                      aoClicar: () => _clicar(item),
-                      opcoes: () => _opcoes(item),
-                    ),
-                    LinhaPastaVazia() => _LinhaDeAviso(
-                      texto: 'Nenhuma música aqui',
-                      recuo: recuo * linha.profundidade,
-                    ),
-                    LinhaFalha(:final motivo) => _LinhaDeAviso(
-                      texto: textoFalhaNaLinha(motivo),
-                      recuo: recuo * linha.profundidade,
-                      falha: true,
-                    ),
-                  },
-                );
-              },
+                ),
+              ),
             ),
           ),
         );
       },
     );
   }
+
+  Widget _montarLinha(
+    LinhaArvore linha,
+    double recuo, {
+    required String? selecionado,
+  }) {
+    final recuoLinha = recuo * linha.profundidade;
+    return CustomPaint(
+      painter: LinhasGuia(
+        niveis: linha.profundidade,
+        recuo: recuo,
+        cor: Theme.of(context).colorScheme.outlineVariant,
+      ),
+      child: switch (linha) {
+        LinhaItem(:final item) => _Arrastavel(
+          key: ValueKey(item.caminho),
+          item: item,
+          // Editando o nome, o mouse seleciona o texto.
+          ligado: item.caminho != _renomeando,
+          aoTerminar: _soltarArraste,
+          child: LinhaDeItem(
+            linha: linha,
+            recuo: recuoLinha,
+            selecionada: item.caminho == selecionado,
+            destinoDoArraste: item.caminho == _destino,
+            aoClicar: () => _clicar(item),
+            opcoes: () => _opcoes(item),
+            edicao: item.caminho == _renomeando
+                ? CampoNome(
+                    item: item,
+                    aoConfirmar: (nome) => _confirmarNome(item, nome),
+                    aoCancelar: _pararDeRenomear,
+                  )
+                : null,
+          ),
+        ),
+        LinhaPastaVazia() => LinhaDeAviso(
+          texto: 'Nenhuma música aqui',
+          recuo: recuoLinha,
+        ),
+        LinhaFalha(:final motivo) => LinhaDeAviso(
+          texto: textoFalhaNaLinha(motivo),
+          recuo: recuoLinha,
+          falha: true,
+        ),
+      },
+    );
+  }
 }
 
-class _LinhaDeItem extends StatelessWidget {
-  const _LinhaDeItem({
+/// Só o mouse arrasta: com o dedo, o mesmo movimento rola a lista.
+class _Arrastavel extends Draggable<ItemArquivo> {
+  _Arrastavel({
     super.key,
-    required this.linha,
-    required this.recuo,
-    required this.selecionada,
-    required this.aoClicar,
-    required this.opcoes,
-  });
-
-  final LinhaItem linha;
-  final double recuo;
-  final bool selecionada;
-  final VoidCallback aoClicar;
-  final List<OpcaoMenu> Function() opcoes;
+    required ItemArquivo item,
+    required bool ligado,
+    required VoidCallback aoTerminar,
+    required super.child,
+  }) : super(
+         data: item,
+         maxSimultaneousDrags: ligado ? 1 : 0,
+         dragAnchorStrategy: pointerDragAnchorStrategy,
+         feedback: _EtiquetaArraste(item),
+         onDragEnd: (_) => aoTerminar(),
+       );
 
   @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    final item = linha.item;
-    final (icone, corIcone) = switch (item.tipo) {
-      TipoItem.pasta => (
-        linha.aberta ? Icons.folder_open : Icons.folder,
-        const Color(0xFFE0A030),
-      ),
-      TipoItem.musica => (Icons.play_circle_outline, cores.primary),
-      TipoItem.video => (Icons.movie_outlined, cores.tertiary),
-    };
-    return Semantics(
-      expanded: item.ehPasta ? linha.aberta : null,
-      selected: selecionada,
-      child: Ink(
-        color: selecionada ? cores.secondaryContainer : null,
-        child: InkWell(
-          onTap: aoClicar,
-          onSecondaryTapUp: (toque) =>
-              abrirMenu(context, toque.globalPosition, opcoes()),
-          child: Padding(
-            padding: EdgeInsets.only(left: recuo + 4, right: 4),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: item.ehPasta
-                      ? Icon(linha.aberta ? Icons.remove : Icons.add, size: 20)
-                      : null,
-                ),
-                Icon(icone, size: 24, color: corIcone),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Tooltip(
-                    message: item.nome,
-                    child: Text(
-                      item.nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                ),
-                if (linha.lendo)
-                  const AparecerDepois(
-                    child: SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                BotaoMenu(opcoes: opcoes),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  MultiDragGestureRecognizer createRecognizer(
+    GestureMultiDragStartCallback onStart,
+  ) => ImmediateMultiDragGestureRecognizer(
+    supportedDevices: const {PointerDeviceKind.mouse},
+  )..onStart = onStart;
 }
 
-class _LinhaDeAviso extends StatelessWidget {
-  const _LinhaDeAviso({
-    required this.texto,
-    required this.recuo,
-    this.falha = false,
-  });
+/// O nome que acompanha o mouse.
+class _EtiquetaArraste extends StatelessWidget {
+  const _EtiquetaArraste(this.item);
 
-  final String texto;
-  final double recuo;
-  final bool falha;
+  final ItemArquivo item;
 
   @override
   Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.only(left: recuo + 32, right: 12),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Tooltip(
-          message: texto,
-          child: Text(
-            texto,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 15,
-              fontStyle: FontStyle.italic,
-              color: falha ? cores.error : cores.onSurfaceVariant,
+      padding: const EdgeInsets.only(left: 14, top: 10),
+      child: Material(
+        elevation: 6,
+        borderRadius: BorderRadius.circular(6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Text(
+              item.nome,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _LinhasGuia extends CustomPainter {
-  const _LinhasGuia({
-    required this.niveis,
-    required this.recuo,
-    required this.cor,
-  });
-
-  final int niveis;
-  final double recuo;
-  final Color cor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final tinta = Paint()..color = cor;
-    for (var nivel = 0; nivel < niveis; nivel++) {
-      // Alinhada ao centro do + da pasta daquele nível.
-      final x = nivel * recuo + 18;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), tinta);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LinhasGuia antiga) =>
-      niveis != antiga.niveis || recuo != antiga.recuo || cor != antiga.cor;
 }
