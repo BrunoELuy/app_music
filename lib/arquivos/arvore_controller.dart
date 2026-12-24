@@ -21,11 +21,15 @@ class ArvoreController extends Notifier<EstadoArvore> {
   final _leituras = <String, ResultadoLeitura>{};
   final _abertas = <String>{};
 
+  /// Muda a cada troca de pasta principal, para descartar leituras da anterior.
+  int _geracao = 0;
+
   @override
   EstadoArvore build() => _montarEstado();
 
   /// Abre [caminho] como pasta principal.
   Future<void> abrirRaiz(String caminho) async {
+    _geracao++;
     _leituras.clear();
     _abertas.clear();
     _raiz = caminho;
@@ -33,7 +37,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     _selecionado = null;
     _emitir();
 
-    await _ler([caminho]);
+    if (!await _ler([caminho])) return;
     _situacao = SituacaoRaiz.pronta;
     _emitir();
   }
@@ -48,8 +52,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     // Se a pasta já foi lida antes, o conteúdo conhecido aparece na hora
     // enquanto o disco é conferido.
     _emitir();
-    await _ler([caminho]);
-    _emitir();
+    if (await _ler([caminho])) _emitir();
   }
 
   void selecionar(String caminho) {
@@ -57,8 +60,14 @@ class ArvoreController extends Notifier<EstadoArvore> {
     _emitir();
   }
 
-  Future<void> _ler(List<String> caminhos) async {
-    _leituras.addAll(await ref.read(leitorPastasProvider).ler(caminhos));
+  /// Devolve false se a pasta principal mudou durante a leitura; nesse caso,
+  /// quem chamou não deve mexer em mais nada.
+  Future<bool> _ler(List<String> caminhos) async {
+    final geracao = _geracao;
+    final resultados = await ref.read(leitorPastasProvider).ler(caminhos);
+    if (!ref.mounted || geracao != _geracao) return false;
+    _leituras.addAll(resultados);
+    return true;
   }
 
   void _emitir() => state = _montarEstado();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/arquivos/estado_arvore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,6 +69,17 @@ void main() {
 
     await arvore.alternarPasta('/m/Rock');
     expect(linhas(c), containsAllInOrder(['- Rock', '    show.mp4']));
+  });
+
+  test('leitura atrasada da pasta anterior é descartada', () async {
+    final c = criar();
+    final arvore = c.read(arvoreProvider.notifier);
+    leitor.esperas['/m'] = Completer();
+    final lenta = arvore.abrirRaiz('/m');
+    await arvore.abrirRaiz('/outra');
+    leitor.esperas['/m']!.complete();
+    await lenta;
+    expect(linhas(c), ['b.mp3']);
   });
 
   test('pasta que sumiu depois de listada mostra o aviso na linha', () async {

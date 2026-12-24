@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_music/arquivos/item_arquivo.dart';
 import 'package:app_music/arquivos/leitor_pastas.dart';
 
@@ -8,10 +10,17 @@ class LeitorFalso implements LeitorPastas {
   final Map<String, List<String>> pastas;
   final lidas = <String>[];
 
+  /// Enquanto houver uma espera para a pasta, a leitura dela não termina.
+  final esperas = <String, Completer<void>>{};
+
   @override
   Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos) async {
     lidas.addAll(caminhos);
-    return {for (final c in caminhos) c: _ler(c)};
+    final resultados = {for (final c in caminhos) c: _ler(c)};
+    for (final c in caminhos) {
+      await esperas[c]?.future;
+    }
+    return resultados;
   }
 
   ResultadoLeitura _ler(String caminho) {
