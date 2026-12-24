@@ -15,9 +15,10 @@ sealed class LinhaArvore {
 }
 
 class LinhaItem extends LinhaArvore {
-  const LinhaItem(this.item, super.profundidade);
+  const LinhaItem(this.item, super.profundidade, {this.aberta = false});
 
   final ItemArquivo item;
+  final bool aberta;
 }
 
 class EstadoArvore {

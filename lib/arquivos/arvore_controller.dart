@@ -18,6 +18,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
 
   /// Última leitura de cada pasta já aberta, inclusive a raiz.
   final _leituras = <String, ResultadoLeitura>{};
+  final _abertas = <String>{};
 
   @override
   EstadoArvore build() => _montarEstado();
@@ -25,12 +26,26 @@ class ArvoreController extends Notifier<EstadoArvore> {
   /// Abre [caminho] como pasta principal.
   Future<void> abrirRaiz(String caminho) async {
     _leituras.clear();
+    _abertas.clear();
     _raiz = caminho;
     _situacao = SituacaoRaiz.carregando;
     _emitir();
 
     await _ler([caminho]);
     _situacao = SituacaoRaiz.pronta;
+    _emitir();
+  }
+
+  Future<void> alternarPasta(String caminho) async {
+    if (_abertas.remove(caminho)) {
+      _emitir();
+      return;
+    }
+    _abertas.add(caminho);
+    // Se a pasta já foi lida antes, o conteúdo conhecido aparece na hora
+    // enquanto o disco é conferido.
+    _emitir();
+    await _ler([caminho]);
     _emitir();
   }
 
@@ -62,7 +77,10 @@ class ArvoreController extends Notifier<EstadoArvore> {
         return;
       case PastaLida(:final itens):
         for (final ItemArquivo item in itens) {
-          yield LinhaItem(item, profundidade);
+          final aberta = item.ehPasta && _abertas.contains(item.caminho);
+          final conteudo = aberta ? _leituras[item.caminho] : null;
+          yield LinhaItem(item, profundidade, aberta: aberta);
+          if (conteudo != null) yield* _linhasDe(conteudo, profundidade + 1);
         }
     }
   }

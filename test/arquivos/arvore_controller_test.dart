@@ -29,15 +29,40 @@ void main() {
   List<String> linhas(ProviderContainer c) => [
     for (final l in c.read(arvoreProvider).linhas)
       '${'  ' * l.profundidade}${switch (l) {
-        LinhaItem(:final item) => '${item.ehPasta ? '+ ' : ''}${item.nome}',
+        LinhaItem(:final item, :final aberta) => '${item.ehPasta ? (aberta ? '- ' : '+ ') : ''}${item.nome}',
       }}',
   ];
 
-  test('abre a pasta principal sem ler as subpastas', () async {
+  test('lê cada pasta só quando é aberta', () async {
     final c = criar();
     final arvore = c.read(arvoreProvider.notifier);
     await arvore.abrirRaiz('/m');
     expect(linhas(c), ['+ Rock', '+ Samba', 'solta.mp3']);
     expect(leitor.lidas, ['/m']);
+
+    await arvore.alternarPasta('/m/Rock');
+    await arvore.alternarPasta('/m/Samba');
+    expect(linhas(c), [
+      '- Rock',
+      '  + Ao vivo',
+      '  1.mp3',
+      '- Samba',
+      'solta.mp3',
+    ]);
+    expect(leitor.lidas, ['/m', '/m/Rock', '/m/Samba']);
+  });
+
+  test('fechar esconde tudo e reabrir volta como estava', () async {
+    final c = criar();
+    final arvore = c.read(arvoreProvider.notifier);
+    await arvore.abrirRaiz('/m');
+    await arvore.alternarPasta('/m/Rock');
+    await arvore.alternarPasta('/m/Rock/Ao vivo');
+
+    await arvore.alternarPasta('/m/Rock');
+    expect(linhas(c), ['+ Rock', '+ Samba', 'solta.mp3']);
+
+    await arvore.alternarPasta('/m/Rock');
+    expect(linhas(c), containsAllInOrder(['- Rock', '    show.mp4']));
   });
 }
