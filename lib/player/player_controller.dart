@@ -1,0 +1,84 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../arquivos/item_arquivo.dart';
+import 'estado_player.dart';
+import 'motor.dart';
+import 'motor_media_kit.dart';
+
+final motorProvider = Provider<Motor>((ref) {
+  final motor = MotorMediaKit();
+  ref.onDispose(motor.encerrar);
+  return motor;
+});
+
+final playerProvider = NotifierProvider<PlayerController, EstadoPlayer>(
+  PlayerController.new,
+);
+
+class PlayerController extends Notifier<EstadoPlayer> {
+  int _ultimoId = 0;
+
+  Motor get _motor => ref.read(motorProvider);
+
+  @override
+  EstadoPlayer build() {
+    return const EstadoPlayer();
+  }
+
+  // Fila
+
+  void adicionar(List<ItemArquivo> itens) {
+    if (itens.isEmpty) return;
+    final semAtual = state.idAtual == null;
+    final faixas = [for (final item in itens) _novaFaixa(item)];
+    _inserir(state.fila.length, faixas);
+    // Já deixa a primeira pronta para o botão de tocar.
+    if (semAtual) _abrir(faixas.first.id, tocar: false);
+  }
+
+  // Reprodução
+
+  Future<void> tocarFaixa(int id) async {
+    final atual = state.atual;
+    if (atual == null || atual.id != id) {
+      return _abrir(id, tocar: true);
+    }
+    if (!state.tocando) await _tocar();
+  }
+
+  Future<void> alternar() async {
+    final atual = state.atual;
+    if (state.tocando) {
+      state = state.copyWith(tocando: false);
+      await _motor.pausar();
+    } else if (atual == null) {
+      if (state.fila.isNotEmpty) {
+        await _abrir(state.fila.first.id, tocar: true);
+      }
+    } else {
+      await tocarFaixa(atual.id);
+    }
+  }
+
+  // Interno
+
+  FaixaFila _novaFaixa(ItemArquivo item) => FaixaFila(++_ultimoId, item);
+
+  void _inserir(int indice, List<FaixaFila> faixas) =>
+      _mudarFila([...state.fila]..insertAll(indice, faixas));
+
+  void _mudarFila(List<FaixaFila> fila) {
+    state = state.copyWith(fila: fila);
+  }
+
+  Future<void> _tocar() async {
+    state = state.copyWith(tocando: true, terminou: false);
+    await _motor.tocar();
+  }
+
+  Future<void> _abrir(int id, {required bool tocar}) async {
+    final faixa = state.fila.firstWhere((f) => f.id == id);
+    state = state.copyWith(idAtual: () => id, tocando: tocar, terminou: false);
+    await _motor.abrir(faixa.item.caminho, tocar: tocar);
+  }
+}
