@@ -48,6 +48,7 @@ void main() {
 
     await tester.tap(find.text('Selecionar pasta'));
     await tester.pumpAndSettle();
+    expect(find.text('m'), findsOneWidget);
     expect(find.text('Rock'), findsOneWidget);
   });
 

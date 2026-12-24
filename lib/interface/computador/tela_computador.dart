@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../arquivos/arvore_controller.dart';
 import '../../arquivos/estado_arvore.dart';
@@ -16,8 +17,55 @@ class TelaComputador extends ConsumerWidget {
       body: SafeArea(
         child: switch (situacao) {
           SituacaoRaiz.nenhuma => const _BoasVindas(),
-          _ => const ArvorePastas(),
+          _ => const _TelaPrincipal(),
         },
+      ),
+    );
+  }
+}
+
+class _TelaPrincipal extends StatelessWidget {
+  const _TelaPrincipal();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const _BarraSuperior(),
+        const Divider(height: 1),
+        const Expanded(child: ArvorePastas()),
+      ],
+    );
+  }
+}
+
+class _BarraSuperior extends ConsumerWidget {
+  const _BarraSuperior();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final raiz = ref.watch(arvoreProvider.select((e) => e.raiz)) ?? '';
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          const Flexible(child: BotaoSelecionarPasta()),
+          const SizedBox(width: 20),
+          Flexible(
+            child: Tooltip(
+              message: raiz,
+              child: Text(
+                p.basename(raiz),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
