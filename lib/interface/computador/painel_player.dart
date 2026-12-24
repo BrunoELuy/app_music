@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../player/player_controller.dart';
 import '../controles_player.dart';
 import '../fila.dart';
+import '../tela_cheia.dart';
 import '../visor.dart';
 
 /// Abaixo desta altura o painel rola em vez de espremer os controles.
@@ -19,6 +20,7 @@ class PainelPlayer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cores = Theme.of(context).colorScheme;
     final nome = ref.watch(playerProvider.select((e) => e.atual?.nome));
+    void telaCheia() => abrirTelaCheia(context, ref);
 
     return Material(
       color: cores.surfaceContainerLow,
@@ -29,7 +31,7 @@ class PainelPlayer extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Expanded(child: Visor()),
+                Expanded(child: Visor(aoClicarDuasVezes: telaCheia)),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Column(
@@ -46,7 +48,14 @@ class PainelPlayer extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const ControlesPlayer(),
+                      ControlesPlayer(
+                        botaoTelaCheia: IconButton(
+                          tooltip: 'Tela cheia',
+                          iconSize: 32,
+                          icon: const Icon(Icons.fullscreen),
+                          onPressed: telaCheia,
+                        ),
+                      ),
                     ],
                   ),
                 ),

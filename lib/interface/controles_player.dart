@@ -3,26 +3,44 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../player/motor.dart';
 import '../player/player_controller.dart';
 import 'textos.dart';
 
 /// Barra de progresso, botões e volume.
-class ControlesPlayer extends StatelessWidget {
-  const ControlesPlayer({super.key});
+class ControlesPlayer extends ConsumerWidget {
+  const ControlesPlayer({super.key, required this.botaoTelaCheia});
+
+  /// Aparece só quando o arquivo aberto é um vídeo.
+  final Widget botaoTelaCheia;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const _BarraProgresso(),
-        const Wrap(
+        Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 16,
           children: [
-            FittedBox(fit: BoxFit.scaleDown, child: _Botoes()),
-            FittedBox(fit: BoxFit.scaleDown, child: _Volume()),
+            const FittedBox(fit: BoxFit.scaleDown, child: _Botoes()),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _Volume(),
+                  ValueListenableBuilder(
+                    valueListenable: ref.watch(motorProvider).imagem,
+                    builder: (context, imagem, _) => imagem == TipoImagem.video
+                        ? botaoTelaCheia
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ],

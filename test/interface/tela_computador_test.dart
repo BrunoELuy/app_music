@@ -3,12 +3,14 @@ import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/computador/painel_dividido.dart';
 import 'package:app_music/interface/fila.dart';
 import 'package:app_music/interface/seletor_pasta.dart';
+import 'package:app_music/interface/tela_cheia.dart';
 import 'package:app_music/interface/visor.dart';
 import 'package:app_music/player/motor.dart';
 import 'package:app_music/player/player_controller.dart';
 import 'package:app_music/preferencias/preferencias.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +19,7 @@ import '../player/motor_falso.dart';
 
 void main() {
   late MotorFalso motor;
+  late bool janelaCheia;
   late LeitorFalso leitor;
   late PreferenciasEmMemoria preferencias;
   String? escolhida;
@@ -28,6 +31,7 @@ void main() {
     });
     preferencias = PreferenciasEmMemoria();
     motor = MotorFalso();
+    janelaCheia = false;
     escolhida = '/m';
   });
 
@@ -48,6 +52,9 @@ void main() {
           motorProvider.overrideWithValue(motor),
           imagemProvider.overrideWithValue(
             ({required video}) => const SizedBox.expand(),
+          ),
+          janelaCheiaProvider.overrideWithValue(
+            (cheia) async => janelaCheia = cheia,
           ),
         ],
         child: const Aplicativo(),
@@ -199,6 +206,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(preferencias.fila, ['/m/c.mp3', '/m/a.mp3']);
     expect(motor.tocando, isFalse, reason: 'arrastar não é clicar');
+  });
+
+  testWidgets('tela cheia: só para vídeo, e Esc volta', (tester) async {
+    preferencias
+      ..ultimaPasta = '/m'
+      ..fila = ['/m/clipe.mp4']
+      ..faixaAtual = 0;
+    await abrir(tester);
+    expect(find.byTooltip('Tela cheia'), findsNothing);
+
+    motor.imagem.value = TipoImagem.video;
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Tela cheia'));
+    await tester.pumpAndSettle();
+    expect(janelaCheia, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(motor.tocando, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(janelaCheia, isFalse);
+    expect(find.byType(Fila), findsOneWidget);
   });
 
   testWidgets('janela pequena não estoura o player', (tester) async {
