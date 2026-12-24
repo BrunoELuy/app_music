@@ -33,4 +33,14 @@ void main() {
       ('10.mp3', TipoItem.musica),
     ]);
   });
+
+  test('esconde itens ocultos e pastas do sistema', () async {
+    ['._faixa.mp3', 'faixa.mp3'].forEach(arquivo);
+    [
+      '.Trash-1000',
+      r'$RECYCLE.BIN',
+      'System Volume Information',
+    ].forEach(pasta);
+    expect((await ler(raiz.path)).map((i) => i.nome), ['faixa.mp3']);
+  });
 }

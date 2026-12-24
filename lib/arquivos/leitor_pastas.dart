@@ -28,6 +28,8 @@ class LeitorPastasDisco implements LeitorPastas {
   };
 }
 
+const _pastasDoSistema = {r'$recycle.bin', 'system volume information'};
+
 ResultadoLeitura _lerPasta(String caminho) {
   final itens = [
     for (final entidade in Directory(caminho).listSync())
@@ -38,9 +40,11 @@ ResultadoLeitura _lerPasta(String caminho) {
 
 ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {
   final nome = p.basename(entidade.path);
+  if (nome.startsWith('.')) return null;
 
   final TipoItem tipo;
   if (entidade is Directory) {
+    if (_pastasDoSistema.contains(nome.toLowerCase())) return null;
     tipo = TipoItem.pasta;
   } else if (entidade is File) {
     switch (p.extension(nome).toLowerCase()) {
