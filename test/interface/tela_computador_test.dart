@@ -90,4 +90,23 @@ void main() {
       lessThan(60),
     );
   });
+
+  testWidgets('pastas muito fundas e janela estreita não estouram a tela', (
+    tester,
+  ) async {
+    var caminho = '/m';
+    for (var i = 0; i < 25; i++) {
+      leitor.pastas[caminho] = ['p$i/'];
+      caminho = '$caminho/p$i';
+    }
+    leitor.pastas[caminho] = ['${'nome comprido ' * 20}.mp3'];
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester, janela: const Size(420, 1400));
+    for (var i = 0; i < 25; i++) {
+      await tester.tap(find.text('p$i'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('nome comprido'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

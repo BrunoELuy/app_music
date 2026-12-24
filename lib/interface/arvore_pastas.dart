@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,11 @@ import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
 
 const _alturaLinha = 40.0;
+const _recuoMaximo = 24.0;
+
+/// Espaço que sempre sobra para o ícone e o nome, por mais funda que seja a
+/// pasta.
+const _larguraReservada = 180.0;
 
 class ArvorePastas extends ConsumerWidget {
   const ArvorePastas({super.key});
@@ -16,37 +23,45 @@ class ArvorePastas extends ConsumerWidget {
     final arvore = ref.read(arvoreProvider.notifier);
     final linhas = estado.linhas;
 
-    const recuo = 24.0;
+    final maisFunda = linhas.fold(0, (m, l) => math.max(m, l.profundidade));
 
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      child: ListView.builder(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemExtent: _alturaLinha,
-        itemCount: linhas.length,
-        itemBuilder: (context, i) {
-          final linha = linhas[i];
-          return CustomPaint(
-            painter: _LinhasGuia(
-              niveis: linha.profundidade,
-              recuo: recuo,
-              cor: Theme.of(context).colorScheme.outlineVariant,
-            ),
-            child: switch (linha) {
-              LinhaItem(:final item) => _LinhaDeItem(
-                key: ValueKey(item.caminho),
-                linha: linha,
-                recuo: recuo * linha.profundidade,
-                selecionada: item.caminho == estado.selecionado,
-                aoClicar: () => item.ehPasta
-                    ? arvore.alternarPasta(item.caminho)
-                    : arvore.selecionar(item.caminho),
-              ),
-              LinhaPastaVazia() || LinhaFalha() => const SizedBox.shrink(),
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final livre = math.max(0.0, limites.maxWidth - _larguraReservada);
+        final recuo = maisFunda == 0
+            ? _recuoMaximo
+            : math.min(_recuoMaximo, livre / maisFunda);
+        return Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemExtent: _alturaLinha,
+            itemCount: linhas.length,
+            itemBuilder: (context, i) {
+              final linha = linhas[i];
+              return CustomPaint(
+                painter: _LinhasGuia(
+                  niveis: linha.profundidade,
+                  recuo: recuo,
+                  cor: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                child: switch (linha) {
+                  LinhaItem(:final item) => _LinhaDeItem(
+                    key: ValueKey(item.caminho),
+                    linha: linha,
+                    recuo: recuo * linha.profundidade,
+                    selecionada: item.caminho == estado.selecionado,
+                    aoClicar: () => item.ehPasta
+                        ? arvore.alternarPasta(item.caminho)
+                        : arvore.selecionar(item.caminho),
+                  ),
+                  LinhaPastaVazia() || LinhaFalha() => const SizedBox.shrink(),
+                },
+              );
             },
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
