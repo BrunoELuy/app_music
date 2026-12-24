@@ -20,9 +20,10 @@ void main() {
   });
 
   test('ignora maiúsculas e acentos', () {
-    expect(ordenar(['Zé', 'banana', 'Água', 'abelha']), [
+    expect(ordenar(['Zé', 'banana', 'Água', 'abelha', 'A\u0301rvore']), [
       'abelha',
       'Água',
+      'A\u0301rvore',
       'banana',
       'Zé',
     ]);

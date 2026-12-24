@@ -26,6 +26,8 @@ class ChaveNatural implements Comparable<ChaveNatural> {
   static String _simplificar(String nome) {
     final saida = StringBuffer();
     for (final codigo in nome.toLowerCase().runes) {
+      // Acentos separados da letra, comuns em arquivos vindos de um Mac.
+      if (codigo >= 0x300 && codigo <= 0x36f) continue;
       final letra = String.fromCharCode(codigo);
       saida.write(_semAcento[letra] ?? letra);
     }
