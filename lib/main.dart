@@ -1,3 +1,7 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const MaterialApp(home: Scaffold()));
+import 'interface/aplicativo.dart';
+
+void main() {
+  runApp(const Aplicativo());
+}
