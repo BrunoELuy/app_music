@@ -7,6 +7,7 @@ import '../../arquivos/estado_arvore.dart';
 import '../../preferencias/preferencias.dart';
 import '../../player/player_controller.dart';
 import '../arvore_pastas.dart';
+import '../dica.dart';
 import '../seletor_pasta.dart';
 import '../textos.dart';
 import 'painel_dividido.dart';
@@ -80,8 +81,8 @@ class _BarraSuperior extends ConsumerWidget {
           const Flexible(child: BotaoSelecionarPasta()),
           const SizedBox(width: 20),
           Flexible(
-            child: Tooltip(
-              message: raiz,
+            child: Dica(
+              texto: raiz,
               child: Text(
                 p.basename(raiz),
                 maxLines: 1,

@@ -9,6 +9,7 @@ import '../arquivos/item_arquivo.dart';
 import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
 import 'avisos.dart';
+import 'dica.dart';
 import 'menu.dart';
 import 'textos.dart';
 
@@ -236,8 +237,9 @@ class _LinhaDeItem extends StatelessWidget {
                 Icon(icone, size: 24, color: corIcone),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Tooltip(
-                    message: item.nome,
+                  child: Dica(
+                    texto: item.nome,
+                    soSeCortado: true,
                     child: Text(
                       item.nome,
                       maxLines: 1,
@@ -281,8 +283,9 @@ class _LinhaDeAviso extends StatelessWidget {
       padding: EdgeInsets.only(left: recuo + 32, right: 12),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Tooltip(
-          message: texto,
+        child: Dica(
+          texto: texto,
+          soSeCortado: true,
           child: Text(
             texto,
             maxLines: 1,

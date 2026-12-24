@@ -7,6 +7,7 @@ import '../arquivos/item_arquivo.dart';
 import '../player/estado_player.dart';
 import '../player/player_controller.dart';
 import 'avisos.dart';
+import 'dica.dart';
 import 'menu.dart';
 
 const _alturaFaixa = 48.0;
@@ -254,8 +255,9 @@ class _LinhaDaFila extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Tooltip(
-                        message: faixa.nome,
+                      Dica(
+                        texto: faixa.nome,
+                        soSeCortado: true,
                         child: Text(
                           faixa.nome,
                           maxLines: 1,

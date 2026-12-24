@@ -207,6 +207,41 @@ void main() {
     expect(find.byTooltip('Tocar'), findsOneWidget);
   });
 
+  Future<TestGesture> pararMouseEm(WidgetTester tester, Finder onde) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: tester.getCenter(onde));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+    return mouse;
+  }
+
+  testWidgets('a dica de uma linha não atrapalha o clique na de baixo', (
+    tester,
+  ) async {
+    final comprido = 'nome comprido ' * 12;
+    leitor.pastas['/m'] = ['${comprido}1.mp3', '${comprido}2.mp3'];
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    final linhas = find.textContaining('nome comprido');
+    final deBaixo = tester.getCenter(linhas.at(1));
+    final mouse = await pararMouseEm(tester, linhas.first);
+    expect(linhas, findsNWidgets(3), reason: 'as duas linhas e a dica');
+
+    await mouse.moveTo(deBaixo);
+    await mouse.down(deBaixo);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(motor.arquivo, '/m/${comprido}2.mp3');
+  });
+
+  testWidgets('nome que cabe inteiro não tem dica', (tester) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    await pararMouseEm(tester, find.text('solta.mp3'));
+    expect(find.text('solta.mp3'), findsOneWidget);
+  });
+
   testWidgets('menus da árvore: pasta inteira e tocar a seguir', (
     tester,
   ) async {

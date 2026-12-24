@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../player/player_controller.dart';
 import '../controles_player.dart';
+import '../dica.dart';
 import '../fila.dart';
 import '../tela_cheia.dart';
 import '../visor.dart';
@@ -36,8 +37,9 @@ class PainelPlayer extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Column(
                     children: [
-                      Tooltip(
-                        message: nome ?? '',
+                      Dica(
+                        texto: nome ?? '',
+                        soSeCortado: true,
                         child: Text(
                           nome ?? 'Nenhuma música tocando',
                           maxLines: 1,
