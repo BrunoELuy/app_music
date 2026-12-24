@@ -42,11 +42,13 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   /// Caminho do item que está sendo renomeado.
   String? _renomeando;
 
-  // Arrastar: pasta onde o item cairia e a pasta fechada que vai se abrir se o
-  // mouse parar em cima dela.
+  // Arrastar: pasta onde o item cairia, onde está o mouse, a pasta fechada que
+  // vai se abrir se ele parar em cima dela e a rolagem perto das bordas.
   String? _destino;
+  DragTargetDetails<ItemArquivo>? _arraste;
   String? _pastaParada;
   Timer? _abrirParada;
+  Timer? _rolar;
 
   @override
   void initState() {
@@ -58,6 +60,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_aoTeclar);
     _abrirParada?.cancel();
+    _rolar?.cancel();
     _rolagem.dispose();
     super.dispose();
   }
@@ -136,6 +139,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   // Arrastar
 
   void _aoArrastar(DragTargetDetails<ItemArquivo> arraste) {
+    _arraste = arraste;
     final linhas = ref.read(arvoreProvider).linhas;
     final lista = _chaveLista.currentContext!.findRenderObject()! as RenderBox;
     final y = lista.globalToLocal(arraste.offset).dy;
@@ -157,6 +161,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           ? pasta
           : null,
     );
+    _rolarNaBorda(y, lista.size.height);
   }
 
   /// A pasta que recebe o que for solto na linha [indice]: ela mesma, se for
@@ -190,8 +195,29 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     );
   }
 
+  void _rolarNaBorda(double y, double altura) {
+    const borda = 36.0;
+    final passo = y < borda
+        ? -8.0
+        : y > altura - borda
+        ? 8.0
+        : 0.0;
+    _rolar?.cancel();
+    if (passo == 0) return;
+    _rolar = Timer.periodic(const Duration(milliseconds: 16), (_) {
+      final posicao = _rolagem.position;
+      final novo = (posicao.pixels + passo).clamp(0.0, posicao.maxScrollExtent);
+      if (novo == posicao.pixels) return;
+      _rolagem.jumpTo(novo);
+      // As linhas andaram sob o mouse parado.
+      if (_arraste case final arraste?) _aoArrastar(arraste);
+    });
+  }
+
   void _soltarArraste() {
+    _arraste = null;
     _abrirSeParar(null);
+    _rolar?.cancel();
     if (mounted && _destino != null) setState(() => _destino = null);
   }
 

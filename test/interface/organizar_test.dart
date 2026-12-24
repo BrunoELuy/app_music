@@ -401,6 +401,32 @@ void main() {
       expect(destacada(tester, 'Rock'), isFalse);
     });
 
+    testWidgets('na borda, a lista rola sozinha', (tester) async {
+      leitor.pastas['/m'] = [
+        for (var i = 0; i < 100; i++) 'Pasta $i/',
+        'z.mp3',
+      ];
+      for (var i = 0; i < 100; i++) {
+        leitor.pastas['/m/Pasta $i'] = [];
+      }
+      await abrir(tester);
+      final arvore = tester.getRect(find.byType(ArvorePastas));
+      final mouse = await arrastarAte(
+        tester,
+        'Pasta 1',
+        Offset(arvore.left + 80, arvore.bottom - 10),
+      );
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(naArvore('Pasta 0'), findsNothing);
+      await mouse.moveTo(arvore.center);
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(organizador.pedidos, hasLength(1));
+    });
+
     testWidgets('com o dedo, rola em vez de arrastar', (tester) async {
       await abrir(tester);
       final dedo = await arrastarAte(
