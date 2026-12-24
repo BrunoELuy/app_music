@@ -188,6 +188,15 @@ void main() {
       expect(motor.progresso.value.posicao, Duration.zero);
       expect(motor.tocando, isFalse);
     });
+
+    test('ir para o fim para um pouco antes, para a faixa terminar', () async {
+      await filaCom('a', atual: 'a');
+      await player().irPara(const Duration(minutes: 3));
+      expect(
+        motor.progresso.value.posicao,
+        const Duration(minutes: 2, seconds: 59, milliseconds: 500),
+      );
+    });
   });
 
   group('arquivo que não toca', () {

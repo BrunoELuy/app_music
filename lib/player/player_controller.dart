@@ -154,6 +154,19 @@ class PlayerController extends Notifier<EstadoPlayer> {
     if (tinhaTerminado && state.terminou) await _tocar();
   }
 
+  Future<void> irPara(Duration posicao) async {
+    final atual = state.atual;
+    if (atual == null || atual.falhou) return;
+    // Parar exatamente no fim, em pausa, deixaria o player sem saber que a
+    // faixa acabou.
+    final ultima =
+        _motor.progresso.value.duracao - const Duration(milliseconds: 500);
+    if (posicao > ultima) posicao = ultima;
+    if (posicao.isNegative) posicao = Duration.zero;
+    state = state.copyWith(terminou: false);
+    await _motor.irPara(posicao);
+  }
+
   // Interno
 
   FaixaFila _novaFaixa(ItemArquivo item) => FaixaFila(++_ultimoId, item);
