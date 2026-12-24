@@ -108,6 +108,48 @@ void main() {
       if (l is LinhaItem) l.item.nome,
   ];
 
+  test('renomear a música que está tocando continua do mesmo ponto', () async {
+    final c = await criar();
+    await tocar(c, ['solta.mp3', 'Rock/a.mp3']);
+
+    final r = await c
+        .read(organizacaoProvider)
+        .mudar(em('solta.mp3'), em('presa.mp3'));
+    await pumpEventQueue();
+
+    expect(r, isA<Mudou>());
+    expect(File(em('presa.mp3')).readAsStringSync(), 'solta.mp3');
+    expect(File(em('solta.mp3')).existsSync(), isFalse);
+    expect(fila(c), ['presa.mp3', 'Rock/a.mp3']);
+    expect(motor.arquivo, em('presa.mp3'));
+    expect(motor.tocando, isTrue);
+    expect(motor.progresso.value.posicao, const Duration(seconds: 95));
+    if (Platform.isWindows) expect(motor.paradas, 1);
+    expect(arvore(c), contains('presa.mp3'));
+  });
+
+  test('mover a pasta da música que está tocando', () async {
+    final c = await criar();
+    await tocar(c, ['Rock/Ao vivo/show.mp4', 'Rock/b.mp3', 'solta.mp3']);
+
+    final r = await c
+        .read(organizacaoProvider)
+        .mudar(em('Rock'), em('Samba/Rock'));
+    await pumpEventQueue();
+
+    expect(r, isA<Mudou>());
+    expect(fila(c), [
+      'Samba/Rock/Ao vivo/show.mp4',
+      'Samba/Rock/b.mp3',
+      'solta.mp3',
+    ]);
+    expect(motor.arquivo, em('Samba/Rock/Ao vivo/show.mp4'));
+    expect(motor.progresso.value.posicao, const Duration(seconds: 95));
+    expect(motor.tocando, isTrue);
+    expect(preferencias.fila.first, em('Samba/Rock/Ao vivo/show.mp4'));
+    expect(arvore(c), ['Samba', 'solta.mp3']);
+  });
+
   test('mudar outro arquivo não interrompe a música', () async {
     final c = await criar();
     await tocar(c, ['Rock/a.mp3']);
@@ -131,6 +173,32 @@ void main() {
     expect(motor.paradas, 0);
   });
 
+  test('desfazer volta disco, fila e árvore, com a música tocando', () async {
+    final c = await criar();
+    await c.read(arvoreProvider.notifier).alternarPasta(em('Rock'));
+    await tocar(c, ['Rock/a.mp3', 'Rock/Ao vivo/show.mp4']);
+    final antes = arvore(c);
+    final organizacao = c.read(organizacaoProvider);
+
+    await organizacao.mudar(em('Rock'), em('Samba/Rock'));
+    await pumpEventQueue();
+    motor.posicaoEm(120);
+    final volta = await organizacao.mudar(em('Samba/Rock'), em('Rock'));
+    await pumpEventQueue();
+
+    expect(
+      volta,
+      isA<Mudou>(),
+      reason: volta is NaoMudou ? '${volta.motivo}' : '',
+    );
+    expect(fila(c), ['Rock/a.mp3', 'Rock/Ao vivo/show.mp4']);
+    expect(motor.arquivo, em('Rock/a.mp3'));
+    expect(motor.progresso.value.posicao, const Duration(seconds: 120));
+    expect(arvore(c).toSet(), containsAll({'Rock', 'Samba', 'solta.mp3'}));
+    expect(File(em('Rock/Ao vivo/show.mp4')).existsSync(), isTrue);
+    expect(antes, contains('a.mp3'));
+  });
+
   test('desfazer com o lugar antigo ocupado não substitui', () async {
     final c = await criar();
     final organizacao = c.read(organizacaoProvider);
@@ -144,6 +212,39 @@ void main() {
     expect(File(em('solta.mp3')).readAsStringSync(), 'outra');
     expect(File(em('Rock/solta.mp3')).readAsStringSync(), 'solta.mp3');
   });
+
+  test('só maiúsculas, com a música tocando', () async {
+    final c = await criar();
+    await tocar(c, ['solta.mp3']);
+    final r = await c
+        .read(organizacaoProvider)
+        .mudar(em('solta.mp3'), em('SOLTA.mp3'));
+    await pumpEventQueue();
+    expect(r, isA<Mudou>());
+    expect(fila(c), ['SOLTA.mp3']);
+    expect(arvore(c), contains('SOLTA.mp3'));
+    expect(motor.tocando, isTrue);
+  });
+
+  test(
+    'bloqueio de outro programa: avisa e retoma a música',
+    () async {
+      final c = await criar();
+      await tocar(c, ['Rock/a.mp3']);
+      final outro = File(em('Rock/b.mp3')).openSync();
+      addTearDown(outro.closeSync);
+      final r = await c
+          .read(organizacaoProvider)
+          .mudar(em('Rock'), em('Samba/Rock'));
+      await pumpEventQueue();
+      expect(r, isA<NaoMudou>());
+      expect(fila(c), ['Rock/a.mp3']);
+      expect(motor.arquivo, em('Rock/a.mp3'));
+      expect(motor.tocando, isTrue);
+      expect(motor.progresso.value.posicao, const Duration(seconds: 95));
+    },
+    skip: !Platform.isWindows,
+  );
 
   test('renomear pasta aberta mantém tudo aberto e selecionado', () async {
     final c = await criar();
