@@ -45,3 +45,22 @@ ProblemaNome? problemaNoNome(String nome, {String extensao = ''}) {
 }) => ehPasta
     ? (nome, '')
     : (p.basenameWithoutExtension(nome), p.extension(nome));
+
+final _numerado = RegExp(r'^(.+) \((\d{1,6})\)$');
+
+/// "Faixa.mp3", "Faixa (2).mp3", "Faixa (3).mp3"... Se o nome já é numerado,
+/// continua a contagem.
+Iterable<String> nomesParecidos(String nome, {required bool ehPasta}) sync* {
+  final (base, extensao) = separarExtensao(nome, ehPasta: ehPasta);
+  final partes = _numerado.firstMatch(base);
+  final raiz = partes?.group(1) ?? base;
+  var numero = int.parse(partes?.group(2) ?? '1');
+  while (true) {
+    final sufixo = ' (${++numero})$extensao';
+    final sobra = 255 - sufixo.length;
+    final cortada = raiz.length > sobra
+        ? raiz.substring(0, sobra).trimRight()
+        : raiz;
+    yield '$cortada$sufixo';
+  }
+}

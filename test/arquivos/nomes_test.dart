@@ -53,4 +53,14 @@ void main() {
     expect(separarExtensao('a.b.MP3', ehPasta: false), ('a.b', '.MP3'));
     expect(separarExtensao('AC.DC', ehPasta: true), ('AC.DC', ''));
   });
+
+  test('nomes parecidos continuam a contagem', () {
+    List<String> tres(String nome, {bool ehPasta = false}) =>
+        nomesParecidos(nome, ehPasta: ehPasta).take(3).toList();
+    expect(tres('a.mp3'), ['a (2).mp3', 'a (3).mp3', 'a (4).mp3']);
+    expect(tres('a (9).mp3').first, 'a (10).mp3');
+    expect(tres('AC.DC', ehPasta: true).first, 'AC.DC (2)');
+    expect(tres('Show (1998).mp3').first, 'Show (1999).mp3');
+    expect(tres('${'x' * 251}.mp3').first.length, 255);
+  });
 }
