@@ -22,10 +22,22 @@ class FalhaLeitura extends ResultadoLeitura {
   final MotivoFalha motivo;
 }
 
+class MusicasDaPasta {
+  const MusicasDaPasta(this.itens, {this.houveFalha = false});
+  final List<ItemArquivo> itens;
+
+  /// Alguma das pastas não pôde ser lida; as músicas dela ficaram de fora.
+  final bool houveFalha;
+}
+
 abstract interface class LeitorPastas {
   /// Lê só o primeiro nível de cada pasta. Nunca lança: a falha de uma pasta
   /// vem no resultado dela.
   Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos);
+
+  /// Todas as músicas e vídeos de [caminho] e das pastas dentro dela, na ordem
+  /// em que aparecem na árvore. Também nunca lança.
+  Future<MusicasDaPasta> lerMusicas(String caminho);
 }
 
 class LeitorPastasDisco implements LeitorPastas {
@@ -36,6 +48,33 @@ class LeitorPastasDisco implements LeitorPastas {
   @override
   Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos) =>
       Isolate.run(() => {for (final c in caminhos) c: _lerPasta(c)});
+
+  @override
+  Future<MusicasDaPasta> lerMusicas(String caminho) =>
+      Isolate.run(() => _lerMusicas(caminho));
+}
+
+MusicasDaPasta _lerMusicas(String raiz) {
+  final musicas = <ItemArquivo>[];
+  var houveFalha = false;
+
+  void percorrer(String caminho) {
+    switch (_lerPasta(caminho)) {
+      case FalhaLeitura():
+        houveFalha = true;
+      case PastaLida(:final itens):
+        for (final item in itens) {
+          if (item.ehPasta) {
+            percorrer(item.caminho);
+          } else {
+            musicas.add(item);
+          }
+        }
+    }
+  }
+
+  percorrer(raiz);
+  return MusicasDaPasta(musicas, houveFalha: houveFalha);
 }
 
 const _pastasDoSistema = {r'$recycle.bin', 'system volume information'};
