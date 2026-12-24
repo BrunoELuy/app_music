@@ -39,6 +39,7 @@ void main() {
   /// As regras são as mesmas nos dois jeitos de mudar.
   for (final (jeito, organizador) in [
     ('no mesmo disco', const OrganizadorDisco()),
+    ('entre discos', const OrganizadorDisco(fingirOutroDisco: true)),
   ]) {
     Future<ResultadoMudanca> mudar(String de, String para) =>
         organizador.mudar(em(de), em(para));
@@ -62,6 +63,7 @@ void main() {
         pasta('Antigas');
         final r = await mudar('Rock', 'Antigas/Rock');
         expect(r, isA<Mudou>());
+        expect((r as Mudou).sobrouOriginal, isFalse);
         expect(tudo(), [
           'Antigas/',
           'Antigas/Rock/',
@@ -236,7 +238,10 @@ void main() {
         em('Rock/Ao vivo'),
       ]);
       expect(feito.exitCode, 0);
-      for (final o in [organizador]) {
+      for (final o in [
+        organizador,
+        const OrganizadorDisco(fingirOutroDisco: true),
+      ]) {
         expect(
           await o.mudar(em('Rock'), em('atalho/Rock')),
           falha(MotivoMudanca.dentroDeSi),
@@ -244,6 +249,27 @@ void main() {
       }
       expect(ler('Rock/Ao vivo/a.mp3'), isNotEmpty);
       Directory(em('atalho')).deleteSync();
+    });
+
+    test('entre discos, pasta com atalho dentro não é copiada', () async {
+      arquivo('Rock/a.mp3');
+      arquivo('Outra/b.mp3');
+      pasta('Destino');
+      Process.runSync('cmd', [
+        '/c',
+        'mklink',
+        '/J',
+        em('Rock/atalho'),
+        em('Outra'),
+      ]);
+      final r = await const OrganizadorDisco(
+        fingirOutroDisco: true,
+      ).mudar(em('Rock'), em('Destino/Rock'));
+      expect(r, falha(MotivoMudanca.outro));
+      expect(ler('Rock/a.mp3'), isNotEmpty);
+      expect(ler('Outra/b.mp3'), isNotEmpty);
+      expect(Directory(em('Destino')).listSync(), isEmpty);
+      Directory(em('Rock/atalho')).deleteSync();
     });
 
     test(
@@ -255,7 +281,10 @@ void main() {
         final antes = tudo();
         final preso = await _prender(em('Rock/a.mp3'));
         addTearDown(preso.kill);
-        for (final o in [organizador]) {
+        for (final o in [
+          organizador,
+          const OrganizadorDisco(fingirOutroDisco: true),
+        ]) {
           final r = await o.mudar(em('Rock/a.mp3'), em('Destino/a.mp3'));
           expect(
             r,
