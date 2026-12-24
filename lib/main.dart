@@ -6,7 +6,13 @@ import 'preferencias/preferencias.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final preferencias = await PreferenciasGravadas.carregar();
+  Preferencias preferencias;
+  try {
+    preferencias = await PreferenciasGravadas.carregar();
+  } catch (erro) {
+    debugPrint('Não foi possível ler as preferências: $erro');
+    preferencias = PreferenciasEmMemoria();
+  }
   runApp(
     ProviderScope(
       overrides: [preferenciasProvider.overrideWithValue(preferencias)],
