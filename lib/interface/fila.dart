@@ -19,9 +19,32 @@ class _FilaState extends ConsumerState<Fila> {
   final _rolagem = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    // Ao reabrir o aplicativo, a faixa atual pode estar no meio da fila.
+    _mostrarAtual();
+  }
+
+  @override
   void dispose() {
     _rolagem.dispose();
     super.dispose();
+  }
+
+  /// Rola só se a faixa atual estiver fora da parte visível.
+  void _mostrarAtual() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_rolagem.hasClients) return;
+      final indice = ref.read(playerProvider).indiceAtual;
+      if (indice < 0) return;
+      final posicao = _rolagem.position;
+      final topo = indice * _alturaFaixa;
+      final visivel =
+          topo >= posicao.pixels &&
+          topo + _alturaFaixa <= posicao.pixels + posicao.viewportDimension;
+      if (visivel) return;
+      _rolagem.jumpTo(topo.clamp(0.0, posicao.maxScrollExtent));
+    });
   }
 
   @override
@@ -31,6 +54,11 @@ class _FilaState extends ConsumerState<Fila> {
     final (fila, idAtual, tocando) = ref.watch(
       playerProvider.select((e) => (e.fila, e.idAtual, e.tocando)),
     );
+    ref.listen(
+      playerProvider.select((e) => e.idAtual),
+      (_, _) => _mostrarAtual(),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
