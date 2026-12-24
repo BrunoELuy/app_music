@@ -47,6 +47,7 @@ class EstadoArvore {
     this.falha,
     this.linhas = const [],
     this.selecionado,
+    this.atualizando = false,
   });
 
   final SituacaoRaiz situacao;
@@ -56,4 +57,5 @@ class EstadoArvore {
 
   /// Caminho do item selecionado.
   final String? selecionado;
+  final bool atualizando;
 }

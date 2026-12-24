@@ -17,6 +17,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
   String? _raiz;
   SituacaoRaiz _situacao = SituacaoRaiz.nenhuma;
   String? _selecionado;
+  bool _atualizando = false;
 
   /// Última leitura de cada pasta já aberta, inclusive a raiz.
   final _leituras = <String, ResultadoLeitura>{};
@@ -52,6 +53,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     _raiz = caminho;
     _situacao = SituacaoRaiz.carregando;
     _selecionado = null;
+    _atualizando = false;
     _emitir();
 
     if (!await _ler([caminho])) return;
@@ -82,6 +84,25 @@ class ArvoreController extends Notifier<EstadoArvore> {
 
   void selecionar(String caminho) {
     _selecionado = caminho;
+    _emitir();
+  }
+
+  /// Lê de novo a raiz e as pastas abertas, sem fechar nada.
+  Future<void> atualizar() async {
+    final raiz = _raiz;
+    if (raiz == null || _atualizando || _situacao != SituacaoRaiz.pronta) {
+      return;
+    }
+    _atualizando = true;
+    _emitir();
+    if (!await _ler([raiz, ..._abertas])) return;
+
+    _atualizando = false;
+    _abertas.removeWhere((caminho) {
+      final leitura = _leituras[caminho];
+      return leitura is FalhaLeitura && leitura.motivo == MotivoFalha.naoExiste;
+    });
+    _conferirRaiz();
     _emitir();
   }
 
@@ -119,6 +140,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
         if (_situacao == SituacaoRaiz.pronta) ..._linhasDe(leituraRaiz, 0),
       ],
       selecionado: _selecionado,
+      atualizando: _atualizando,
     );
   }
 

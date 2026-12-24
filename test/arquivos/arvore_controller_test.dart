@@ -117,6 +117,24 @@ void main() {
     expect(preferencias.ultimaPasta, '/m');
   });
 
+  test('atualizar mostra mudanças do disco e mantém pastas abertas', () async {
+    final c = criar();
+    final arvore = c.read(arvoreProvider.notifier);
+    await arvore.abrirRaiz('/m');
+    await arvore.alternarPasta('/m/Rock');
+    await arvore.alternarPasta('/m/Samba');
+
+    leitor.pastas['/m'] = ['Rock/', 'nova.mp3'];
+    leitor.pastas['/m/Rock'] = ['2.mp3'];
+    leitor.pastas.remove('/m/Samba');
+    await arvore.atualizar();
+    expect(linhas(c), ['- Rock', '  2.mp3', 'nova.mp3']);
+
+    leitor.pastas.remove('/m');
+    await arvore.atualizar();
+    expect(c.read(arvoreProvider).situacao, SituacaoRaiz.indisponivel);
+  });
+
   test('leitura atrasada da pasta anterior é descartada', () async {
     final c = criar();
     final arvore = c.read(arvoreProvider.notifier);
