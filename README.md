@@ -9,7 +9,8 @@ As regras do projeto e as fases estão em [ESPECIFICACAO.md](ESPECIFICACAO.md).
     flutter run -d windows   # ou: linux
 
 No Windows, os plugins exigem o Modo de Desenvolvedor ligado
-(`start ms-settings:developers`).
+(`start ms-settings:developers`). No Ubuntu, o player precisa do libmpv:
+`sudo apt install libmpv-dev mpv`.
 
 ## Conferir
 
@@ -19,5 +20,7 @@ No Windows, os plugins exigem o Modo de Desenvolvedor ligado
 ## Organização
 
 - `lib/arquivos`: leitura do disco, ordem e estado da árvore
+- `lib/player`: fila e reprodução; o `media_kit` fica só em
+  `motor_media_kit.dart`
 - `lib/preferencias`: o que é lembrado entre aberturas
 - `lib/interface`: telas; o que é só do computador fica em `computador`
