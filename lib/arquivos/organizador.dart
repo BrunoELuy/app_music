@@ -16,6 +16,9 @@ enum MotivoMudanca {
   emUso,
   semEspaco,
 
+  /// Mover uma pasta para dentro dela mesma.
+  dentroDeSi,
+
   outro,
 }
 
@@ -68,6 +71,9 @@ ResultadoMudanca _mudar(String de, String para) {
       return const NaoMudou(MotivoMudanca.destinoSumiu);
     }
     final ehPasta = tipo == FileSystemEntityType.directory;
+    if (ehPasta && _ficariaDentroDeSi(de, para)) {
+      return const NaoMudou(MotivoMudanca.dentroDeSi);
+    }
 
     final resposta = _renomear(de, para);
     return switch (resposta) {
@@ -86,6 +92,13 @@ FileSystemEntityType _tipo(String caminho) =>
 bool _existe(String caminho) =>
     FileSystemEntity.typeSync(caminhoDoSistema(caminho), followLinks: false) !=
     FileSystemEntityType.notFound;
+
+/// Compara também os endereços reais, porque um atalho pode levar de volta para
+/// dentro da pasta.
+bool _ficariaDentroDeSi(String de, String para) {
+  if (p.isWithin(de, para)) return true;
+  return estaEm(enderecoReal(de), enderecoReal(p.dirname(para)));
+}
 
 String _caminhoLivre(String para, {required bool ehPasta}) {
   final pasta = p.dirname(para);

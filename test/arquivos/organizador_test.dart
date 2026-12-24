@@ -109,6 +109,21 @@ void main() {
         expect(await mudar('a.mp3', 'Rock/a.mp3'), isA<Conflito>());
       });
 
+      test('pasta não vai para dentro dela mesma', () async {
+        arquivo('Rock/Ao vivo/a.mp3');
+        final antes = tudo();
+        for (final destino in ['Rock/Rock', 'Rock/Ao vivo/Rock']) {
+          expect(await mudar('Rock', destino), falha(MotivoMudanca.dentroDeSi));
+        }
+        expect(tudo(), antes);
+      });
+
+      test('pasta com nome parecido não é "dentro dela mesma"', () async {
+        arquivo('Rock/a.mp3');
+        pasta('Rock MD');
+        expect(await mudar('Rock', 'Rock MD/Rock'), isA<Mudou>());
+      });
+
       test('origem ou destino que sumiu', () async {
         arquivo('a.mp3');
         expect(
@@ -188,6 +203,26 @@ void main() {
   });
 
   group('no Windows', () {
+    test('atalho que leva para dentro da própria pasta', () async {
+      arquivo('Rock/Ao vivo/a.mp3');
+      final feito = Process.runSync('cmd', [
+        '/c',
+        'mklink',
+        '/J',
+        em('atalho'),
+        em('Rock/Ao vivo'),
+      ]);
+      expect(feito.exitCode, 0);
+      for (final o in [organizador]) {
+        expect(
+          await o.mudar(em('Rock'), em('atalho/Rock')),
+          falha(MotivoMudanca.dentroDeSi),
+        );
+      }
+      expect(ler('Rock/Ao vivo/a.mp3'), isNotEmpty);
+      Directory(em('atalho')).deleteSync();
+    });
+
     test(
       'arquivo preso por outro programa: nada muda e nada se perde',
       () async {
