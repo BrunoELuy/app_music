@@ -75,6 +75,8 @@ class ArvoreController extends Notifier<EstadoArvore> {
         return;
       case FalhaLeitura():
         return;
+      case PastaLida(itens: []):
+        yield LinhaPastaVazia(profundidade);
       case PastaLida(:final itens):
         for (final ItemArquivo item in itens) {
           final aberta = item.ehPasta && _abertas.contains(item.caminho);

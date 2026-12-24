@@ -30,6 +30,7 @@ void main() {
     for (final l in c.read(arvoreProvider).linhas)
       '${'  ' * l.profundidade}${switch (l) {
         LinhaItem(:final item, :final aberta) => '${item.ehPasta ? (aberta ? '- ' : '+ ') : ''}${item.nome}',
+        LinhaPastaVazia() => '(vazia)',
       }}',
   ];
 
@@ -47,6 +48,7 @@ void main() {
       '  + Ao vivo',
       '  1.mp3',
       '- Samba',
+      '  (vazia)',
       'solta.mp3',
     ]);
     expect(leitor.lidas, ['/m', '/m/Rock', '/m/Samba']);

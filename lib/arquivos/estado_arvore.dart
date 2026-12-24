@@ -27,6 +27,10 @@ class LinhaItem extends LinhaArvore {
   final bool lendo;
 }
 
+class LinhaPastaVazia extends LinhaArvore {
+  const LinhaPastaVazia(super.profundidade);
+}
+
 class EstadoArvore {
   const EstadoArvore({
     this.situacao = SituacaoRaiz.nenhuma,
