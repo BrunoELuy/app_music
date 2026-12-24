@@ -169,8 +169,13 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   /// Muda o volume na hora.
   void definirVolume(double volume) {
-    state = state.copyWith(volume: volume.clamp(0.0, 100.0));
+    state = state.copyWith(volume: volume.clamp(0.0, 100.0), mudo: false);
     _motor.definirVolume(state.volume);
+  }
+
+  void alternarMudo() {
+    state = state.copyWith(mudo: !state.mudo);
+    _motor.definirVolume(state.mudo ? 0 : state.volume);
   }
 
   // Interno

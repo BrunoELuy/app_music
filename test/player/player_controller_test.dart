@@ -197,6 +197,19 @@ void main() {
         const Duration(minutes: 2, seconds: 59, milliseconds: 500),
       );
     });
+
+    test('mudo guarda o volume e mexer no volume liga o som', () {
+      player().definirVolume(60);
+      player().alternarMudo();
+      expect(motor.volume, 0);
+      expect(estado().volume, 60);
+      player().alternarMudo();
+      expect(motor.volume, 60);
+      player().alternarMudo();
+      player().definirVolume(30);
+      expect(motor.volume, 30);
+      expect(estado().mudo, isFalse);
+    });
   });
 
   group('arquivo que não toca', () {
