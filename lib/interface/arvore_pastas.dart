@@ -1,0 +1,243 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../arquivos/arvore_controller.dart';
+import '../arquivos/estado_arvore.dart';
+import '../arquivos/item_arquivo.dart';
+import 'aparecer_depois.dart';
+import 'textos.dart';
+
+const _alturaLinha = 40.0;
+const _recuoMaximo = 24.0;
+
+/// Espaço que sempre sobra para o ícone e o nome, por mais funda que seja a
+/// pasta.
+const _larguraReservada = 180.0;
+
+class ArvorePastas extends ConsumerStatefulWidget {
+  const ArvorePastas({super.key});
+
+  @override
+  ConsumerState<ArvorePastas> createState() => _ArvorePastasState();
+}
+
+class _ArvorePastasState extends ConsumerState<ArvorePastas> {
+  final _rolagem = ScrollController();
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = ref.watch(arvoreProvider);
+    final arvore = ref.read(arvoreProvider.notifier);
+    final linhas = estado.linhas;
+
+    // Outra pasta principal começa do topo.
+    ref.listen(arvoreProvider.select((e) => e.raiz), (_, _) {
+      if (_rolagem.hasClients) _rolagem.jumpTo(0);
+    });
+
+    if (estado.situacao == SituacaoRaiz.carregando) {
+      return const AparecerDepois(
+        child: Center(
+          child: Text('Abrindo a pasta...', style: TextStyle(fontSize: 18)),
+        ),
+      );
+    }
+
+    final maisFunda = linhas.fold(0, (m, l) => math.max(m, l.profundidade));
+
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final livre = math.max(0.0, limites.maxWidth - _larguraReservada);
+        final recuo = maisFunda == 0
+            ? _recuoMaximo
+            : math.min(_recuoMaximo, livre / maisFunda);
+        return Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: ScrollbarTheme(
+            data: const ScrollbarThemeData(
+              thumbVisibility: WidgetStatePropertyAll(true),
+            ),
+            child: ListView.builder(
+              controller: _rolagem,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemExtent: _alturaLinha,
+              itemCount: linhas.length,
+              itemBuilder: (context, i) {
+                final linha = linhas[i];
+                return CustomPaint(
+                  painter: _LinhasGuia(
+                    niveis: linha.profundidade,
+                    recuo: recuo,
+                    cor: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  child: switch (linha) {
+                    LinhaItem(:final item) => _LinhaDeItem(
+                      key: ValueKey(item.caminho),
+                      linha: linha,
+                      recuo: recuo * linha.profundidade,
+                      selecionada: item.caminho == estado.selecionado,
+                      aoClicar: () => item.ehPasta
+                          ? arvore.alternarPasta(item.caminho)
+                          : arvore.selecionar(item.caminho),
+                    ),
+                    LinhaPastaVazia() => _LinhaDeAviso(
+                      texto: 'Nenhuma música aqui',
+                      recuo: recuo * linha.profundidade,
+                    ),
+                    LinhaFalha(:final motivo) => _LinhaDeAviso(
+                      texto: textoFalhaNaLinha(motivo),
+                      recuo: recuo * linha.profundidade,
+                      falha: true,
+                    ),
+                  },
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LinhaDeItem extends StatelessWidget {
+  const _LinhaDeItem({
+    super.key,
+    required this.linha,
+    required this.recuo,
+    required this.selecionada,
+    required this.aoClicar,
+  });
+
+  final LinhaItem linha;
+  final double recuo;
+  final bool selecionada;
+  final VoidCallback aoClicar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final item = linha.item;
+    final (icone, corIcone) = switch (item.tipo) {
+      TipoItem.pasta => (
+        linha.aberta ? Icons.folder_open : Icons.folder,
+        const Color(0xFFE0A030),
+      ),
+      TipoItem.musica => (Icons.play_circle_outline, cores.primary),
+      TipoItem.video => (Icons.movie_outlined, cores.tertiary),
+    };
+    return Semantics(
+      expanded: item.ehPasta ? linha.aberta : null,
+      selected: selecionada,
+      child: Ink(
+        color: selecionada ? cores.secondaryContainer : null,
+        child: InkWell(
+          onTap: aoClicar,
+          child: Padding(
+            padding: EdgeInsets.only(left: recuo + 4, right: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: item.ehPasta
+                      ? Icon(linha.aberta ? Icons.remove : Icons.add, size: 20)
+                      : null,
+                ),
+                Icon(icone, size: 24, color: corIcone),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Tooltip(
+                    message: item.nome,
+                    child: Text(
+                      item.nome,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+                ),
+                if (linha.lendo)
+                  const AparecerDepois(
+                    child: SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinhaDeAviso extends StatelessWidget {
+  const _LinhaDeAviso({
+    required this.texto,
+    required this.recuo,
+    this.falha = false,
+  });
+
+  final String texto;
+  final double recuo;
+  final bool falha;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(left: recuo + 32, right: 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Tooltip(
+          message: texto,
+          child: Text(
+            texto,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 15,
+              fontStyle: FontStyle.italic,
+              color: falha ? cores.error : cores.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinhasGuia extends CustomPainter {
+  const _LinhasGuia({
+    required this.niveis,
+    required this.recuo,
+    required this.cor,
+  });
+
+  final int niveis;
+  final double recuo;
+  final Color cor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tinta = Paint()..color = cor;
+    for (var nivel = 0; nivel < niveis; nivel++) {
+      // Alinhada ao centro do + da pasta daquele nível.
+      final x = nivel * recuo + 18;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), tinta);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LinhasGuia antiga) =>
+      niveis != antiga.niveis || recuo != antiga.recuo || cor != antiga.cor;
+}
