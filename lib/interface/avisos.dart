@@ -7,6 +7,7 @@ void mostrarAviso(
   ScaffoldMessengerState mensagens,
   String texto, {
   SnackBarAction? acao,
+  Duration? duracao,
 }) {
   final tela = MediaQuery.sizeOf(mensagens.context).width;
   mensagens
@@ -20,7 +21,7 @@ void mostrarAviso(
         width: math.min(560, tela - 32),
         // Com ação, o padrão do Flutter é ficar na tela até ser fechado.
         persist: false,
-        duration: Duration(seconds: acao == null ? 5 : 10),
+        duration: duracao ?? Duration(seconds: acao == null ? 5 : 10),
       ),
     );
 }

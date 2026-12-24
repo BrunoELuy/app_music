@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -58,7 +60,10 @@ Future<void> _mudar(
   final mensagens = ScaffoldMessenger.of(context);
   final organizacao = ref.read(organizacaoProvider);
   while (true) {
-    final resultado = await organizacao.mudar(item.caminho, para);
+    final resultado = await _comEspera(
+      mensagens,
+      organizacao.mudar(item.caminho, para),
+    );
     switch (resultado) {
       case Mudou():
         _avisarMudanca(mensagens, organizacao, item, resultado);
@@ -72,6 +77,28 @@ Future<void> _mudar(
         if (!manter || !context.mounted) return;
         para = livre;
     }
+  }
+}
+
+/// Copiar para outro disco pode demorar; mudar no mesmo disco é na hora e não
+/// precisa de aviso.
+Future<ResultadoMudanca> _comEspera(
+  ScaffoldMessengerState mensagens,
+  Future<ResultadoMudanca> mudanca,
+) async {
+  final aviso = Timer(
+    const Duration(milliseconds: 700),
+    () => mostrarAviso(
+      mensagens,
+      'Movendo... Não feche o aplicativo nem tire o pendrive.',
+      duracao: const Duration(days: 1),
+    ),
+  );
+  try {
+    return await mudanca;
+  } finally {
+    if (!aviso.isActive) mensagens.clearSnackBars();
+    aviso.cancel();
   }
 }
 
@@ -90,7 +117,10 @@ void _avisarMudanca(
         : SnackBarAction(
             label: 'Desfazer',
             onPressed: () async {
-              final volta = await organizacao.mudar(mudanca.para, item.caminho);
+              final volta = await _comEspera(
+                mensagens,
+                organizacao.mudar(mudanca.para, item.caminho),
+              );
               mostrarAviso(mensagens, textoDesfazer(item.nome, volta));
             },
           ),

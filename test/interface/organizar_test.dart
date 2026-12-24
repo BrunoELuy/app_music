@@ -405,6 +405,21 @@ void main() {
       );
       expect(naArvore('Rock'), findsOneWidget);
     });
+
+    testWidgets('demorando, avisa que está movendo', (tester) async {
+      escolhida = '/fora';
+      organizador.demora = const Duration(seconds: 3);
+      await abrir(tester);
+      await escolherNoMenu(tester, 'solta.mp3', 'Mover para...');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Movendo...'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Movendo...'), findsNothing);
+      expect(find.text('"solta.mp3" agora está em "fora".'), findsOneWidget);
+    });
   });
 
   group('arrastar', () {
