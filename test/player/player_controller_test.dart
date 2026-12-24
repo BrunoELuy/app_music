@@ -355,5 +355,37 @@ void main() {
       );
       expect(estado().fila[1].item.tipo, TipoItem.video);
     });
+
+    test('soltar e retomar volta ao mesmo ponto', () async {
+      await filaCom('ab', atual: 'a');
+      motor.posicaoEm(42);
+      final retomar = await player().soltar();
+      expect(motor.arquivo, isNull);
+      expect(estado().atual?.nome, 'a');
+      player().trocarCaminho('/m/a.mp3', '/m/z.mp3');
+      retomar();
+      await pumpEventQueue();
+      expect(motor.arquivo, '/m/z.mp3');
+      expect(motor.progresso.value.posicao, const Duration(seconds: 42));
+      expect(motor.tocando, isTrue);
+    });
+
+    test('retomar em pausa continua em pausa', () async {
+      await filaCom('a', atual: 'a');
+      await player().alternar();
+      (await player().soltar())();
+      await pumpEventQueue();
+      expect(motor.arquivo, '/m/a.mp3');
+      expect(motor.tocando, isFalse);
+    });
+
+    test('se a pessoa trocar de faixa, retomar não atrapalha', () async {
+      await filaCom('ab', atual: 'a');
+      final retomar = await player().soltar();
+      await player().proxima();
+      retomar();
+      await pumpEventQueue();
+      expect(motor.arquivo, '/m/b.mp3');
+    });
   });
 }

@@ -141,6 +141,28 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   // Arquivos que mudam de nome ou de lugar
 
+  /// A faixa atual é [caminho] ou está dentro dele.
+  bool usa(String caminho) {
+    final atual = state.atual;
+    return atual != null && estaEm(caminho, atual.item.caminho);
+  }
+
+  /// Solta o arquivo da faixa atual, para o sistema deixar mudá-lo. Devolve o
+  /// que chamar para continuar do mesmo ponto.
+  Future<VoidCallback> soltar() async {
+    final id = state.idAtual;
+    final posicao = state.terminou
+        ? Duration.zero
+        : _motor.progresso.value.posicao;
+    final abertura = ++_abertura;
+    await _motor.parar();
+    return () {
+      // Se a pessoa escolheu outra faixa enquanto isso, vale a escolha dela.
+      if (id == null || abertura != _abertura || state.idAtual != id) return;
+      _abrir(id, tocar: state.tocando, posicao: posicao);
+    };
+  }
+
   /// Corrige a fila depois que [de] passou a ser [para]. Se for uma pasta, vale
   /// para tudo dentro dela.
   void trocarCaminho(String de, String para) {
