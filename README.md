@@ -19,8 +19,10 @@ No Windows, os plugins exigem o Modo de Desenvolvedor ligado
 
 ## Organização
 
-- `lib/arquivos`: leitura do disco, ordem e estado da árvore
+- `lib/arquivos`: leitura e mudanças no disco, regras de nomes e estado da árvore
 - `lib/player`: fila e reprodução; o `media_kit` fica só em
   `motor_media_kit.dart`
+- `lib/organizacao`: renomeia e move mantendo disco, player, fila e árvore de
+  acordo
 - `lib/preferencias`: o que é lembrado entre aberturas
 - `lib/interface`: telas; o que é só do computador fica em `computador`
