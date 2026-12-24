@@ -90,11 +90,14 @@ class _LinhaDeItem extends StatelessWidget {
                 Icon(icone, size: 24, color: corIcone),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    item.nome,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16),
+                  child: Tooltip(
+                    message: item.nome,
+                    child: Text(
+                      item.nome,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16),
+                    ),
                   ),
                 ),
               ],
