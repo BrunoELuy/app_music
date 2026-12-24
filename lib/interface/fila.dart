@@ -69,6 +69,7 @@ class _FilaState extends ConsumerState<Fila> {
                         atual: faixa.id == idAtual,
                         tocando: tocando,
                         aoClicar: () => player.tocarFaixa(faixa.id),
+                        aoRemover: () => player.remover(faixa.id),
                       ),
                     );
                   },
@@ -85,12 +86,14 @@ class _LinhaDaFila extends StatelessWidget {
     required this.atual,
     required this.tocando,
     required this.aoClicar,
+    required this.aoRemover,
   });
 
   final FaixaFila faixa;
   final bool atual;
   final bool tocando;
   final VoidCallback aoClicar;
+  final VoidCallback aoRemover;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +135,17 @@ class _LinhaDaFila extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Remover da fila',
+                  iconSize: 22,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 36,
+                  ),
+                  icon: const Icon(Icons.close),
+                  onPressed: aoRemover,
                 ),
               ],
             ),
