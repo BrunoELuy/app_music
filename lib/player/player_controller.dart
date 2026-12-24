@@ -81,6 +81,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
     if (atual == null || atual.id != id) {
       return _abrir(id, tocar: true);
     }
+    if (state.terminou) return reiniciar();
     if (!state.tocando) await _tocar();
   }
 
@@ -104,6 +105,14 @@ class PlayerController extends Notifier<EstadoPlayer> {
   Future<void> proxima() async {
     final proxima = state.proxima;
     if (proxima != null) await _abrir(proxima.id, tocar: true);
+  }
+
+  Future<void> reiniciar() async {
+    final atual = state.atual;
+    if (atual == null) return;
+    final tinhaTerminado = state.terminou;
+    await _motor.irPara(Duration.zero);
+    if (tinhaTerminado && state.terminou) await _tocar();
   }
 
   // Interno

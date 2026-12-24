@@ -109,12 +109,30 @@ void main() {
       expect(estado().tocando, isFalse);
     });
 
+    test('tocar depois do fim recomeça a última', () async {
+      await filaCom('a', atual: 'a');
+      motor.posicaoEm(180);
+      motor.chegarAoFim();
+      await player().alternar();
+      expect(motor.tocando, isTrue);
+      expect(motor.progresso.value.posicao, Duration.zero);
+    });
+
     test('tocar depois do fim segue para o que entrou na fila', () async {
       await filaCom('a', atual: 'a');
       motor.chegarAoFim();
       player().adicionar([musica('b')]);
       await player().alternar();
       expect(estado().atual?.nome, 'b');
+    });
+
+    test('reiniciar em pausa continua em pausa', () async {
+      await filaCom('a', atual: 'a');
+      await player().alternar();
+      motor.posicaoEm(50);
+      await player().reiniciar();
+      expect(motor.progresso.value.posicao, Duration.zero);
+      expect(motor.tocando, isFalse);
     });
   });
 }
