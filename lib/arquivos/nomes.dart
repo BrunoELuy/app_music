@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as p;
+
 enum ProblemaNome {
   vazio,
   caractere,
@@ -34,3 +36,12 @@ ProblemaNome? problemaNoNome(String nome, {String extensao = ''}) {
   if (nome.length + extensao.length > 255) return ProblemaNome.longo;
   return null;
 }
+
+/// Separa "Faixa.mp3" em "Faixa" e ".mp3". Pastas não têm extensão: em
+/// "AC.DC", o ponto faz parte do nome.
+(String nome, String extensao) separarExtensao(
+  String nome, {
+  required bool ehPasta,
+}) => ehPasta
+    ? (nome, '')
+    : (p.basenameWithoutExtension(nome), p.extension(nome));

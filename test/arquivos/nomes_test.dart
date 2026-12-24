@@ -48,4 +48,9 @@ void main() {
     expect(problemaNoNome('a' * 251, extensao: '.mp3'), isNull);
     expect(problemaNoNome('a' * 252, extensao: '.mp3'), ProblemaNome.longo);
   });
+
+  test('extensão: só em arquivos', () {
+    expect(separarExtensao('a.b.MP3', ehPasta: false), ('a.b', '.MP3'));
+    expect(separarExtensao('AC.DC', ehPasta: true), ('AC.DC', ''));
+  });
 }
