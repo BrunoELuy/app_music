@@ -180,6 +180,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  Future<void> abrirMenuEm(WidgetTester tester, Finder onde) async {
+    await tester.tap(onde, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+  }
+
   Finder naFila(String nome) =>
       find.descendant(of: find.byType(Fila), matching: find.text(nome));
 
@@ -200,6 +205,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(motor.tocando, isFalse);
     expect(find.byTooltip('Tocar'), findsOneWidget);
+  });
+
+  testWidgets('menus da árvore: pasta inteira e tocar a seguir', (
+    tester,
+  ) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+
+    await abrirMenuEm(tester, find.text('Rock'));
+    await tester.tap(find.text('Adicionar tudo à fila'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fila (2)'), findsOneWidget);
+    expect(find.text('2 músicas adicionadas à fila.'), findsOneWidget);
+    expect(motor.tocando, isFalse);
+
+    await tester.tap(find.byTooltip('Mais opções').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tocar a seguir'));
+    await tester.pumpAndSettle();
+    expect(preferencias.fila, [
+      '/m/Rock/1.mp3',
+      '/m/solta.mp3',
+      '/m/Rock/clipe.mp4',
+    ]);
   });
 
   testWidgets('fila: arrastar muda a ordem e o X remove', (tester) async {

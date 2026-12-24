@@ -10,4 +10,15 @@ void main() {
       '1:03:07',
     );
   });
+
+  test('aviso de músicas adicionadas', () {
+    expect(
+      textoAdicionadas(1, houveFalha: false),
+      '1 música adicionada à fila.',
+    );
+    expect(
+      textoAdicionadas(0, houveFalha: true),
+      contains('não pôde ser aberta'),
+    );
+  });
 }

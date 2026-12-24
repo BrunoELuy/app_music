@@ -23,3 +23,14 @@ String textoTempo(Duration tempo) {
       ? '${tempo.inHours}:${dois(minutos)}:$segundos'
       : '$minutos:$segundos';
 }
+
+String textoAdicionadas(int quantas, {required bool houveFalha}) {
+  final inicio = switch (quantas) {
+    0 => 'Nenhuma música para adicionar nesta pasta',
+    1 => '1 música adicionada à fila',
+    _ => '$quantas músicas adicionadas à fila',
+  };
+  return houveFalha
+      ? '$inicio. Uma parte da pasta não pôde ser aberta.'
+      : '$inicio.';
+}
