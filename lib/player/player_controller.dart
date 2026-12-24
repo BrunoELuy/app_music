@@ -167,6 +167,12 @@ class PlayerController extends Notifier<EstadoPlayer> {
     await _motor.irPara(posicao);
   }
 
+  /// Muda o volume na hora.
+  void definirVolume(double volume) {
+    state = state.copyWith(volume: volume.clamp(0.0, 100.0));
+    _motor.definirVolume(state.volume);
+  }
+
   // Interno
 
   FaixaFila _novaFaixa(ItemArquivo item) => FaixaFila(++_ultimoId, item);
