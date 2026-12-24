@@ -31,6 +31,7 @@ class ArvorePastas extends ConsumerWidget {
               key: ValueKey(item.caminho),
               linha: linha,
               recuo: recuo * linha.profundidade,
+              selecionada: item.caminho == estado.selecionado,
               aoClicar: () => item.ehPasta
                   ? arvore.alternarPasta(item.caminho)
                   : arvore.selecionar(item.caminho),
@@ -48,11 +49,13 @@ class _LinhaDeItem extends StatelessWidget {
     super.key,
     required this.linha,
     required this.recuo,
+    required this.selecionada,
     required this.aoClicar,
   });
 
   final LinhaItem linha;
   final double recuo;
+  final bool selecionada;
   final VoidCallback aoClicar;
 
   @override
@@ -69,29 +72,33 @@ class _LinhaDeItem extends StatelessWidget {
     };
     return Semantics(
       expanded: item.ehPasta ? linha.aberta : null,
-      child: InkWell(
-        onTap: aoClicar,
-        child: Padding(
-          padding: EdgeInsets.only(left: recuo + 4, right: 12),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 28,
-                child: item.ehPasta
-                    ? Icon(linha.aberta ? Icons.remove : Icons.add, size: 20)
-                    : null,
-              ),
-              Icon(icone, size: 24, color: corIcone),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  item.nome,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16),
+      selected: selecionada,
+      child: Ink(
+        color: selecionada ? cores.secondaryContainer : null,
+        child: InkWell(
+          onTap: aoClicar,
+          child: Padding(
+            padding: EdgeInsets.only(left: recuo + 4, right: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: item.ehPasta
+                      ? Icon(linha.aberta ? Icons.remove : Icons.add, size: 20)
+                      : null,
                 ),
-              ),
-            ],
+                Icon(icone, size: 24, color: corIcone),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    item.nome,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
