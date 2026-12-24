@@ -25,3 +25,10 @@ String enderecoReal(String pasta) {
 /// [caminho] é o próprio [lugar] ou está dentro dele.
 bool estaEm(String lugar, String caminho) =>
     p.equals(lugar, caminho) || p.isWithin(lugar, caminho);
+
+/// Onde [caminho] foi parar depois que [de] passou a ser [para].
+String depoisDaMudanca(String caminho, String de, String para) {
+  if (p.equals(caminho, de)) return para;
+  if (!p.isWithin(de, caminho)) return caminho;
+  return p.join(para, p.relative(caminho, from: de));
+}
