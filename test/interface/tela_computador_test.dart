@@ -87,7 +87,7 @@ void main() {
     expect(find.byIcon(Icons.add), findsOneWidget);
   });
 
-  testWidgets('separador arrasta', (tester) async {
+  testWidgets('separador arrasta e respeita o mínimo', (tester) async {
     preferencias.ultimaPasta = '/m';
     await abrir(tester);
     final antes = esquerdaDoSeparador(tester);
@@ -105,6 +105,13 @@ void main() {
     await tester.pumpAndSettle();
     final depois = esquerdaDoSeparador(tester);
     expect(depois, closeTo(antes + 150, 5));
+
+    await tester.drag(
+      find.byKey(const Key('separador')),
+      const Offset(-2000, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(esquerdaDoSeparador(tester), PainelDividido.larguraMinima);
   });
 
   testWidgets('milhares de arquivos: monta só as linhas visíveis', (

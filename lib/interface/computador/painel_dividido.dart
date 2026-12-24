@@ -8,6 +8,7 @@ class PainelDividido extends StatefulWidget {
     required this.direita,
   });
 
+  static const larguraMinima = 260.0;
   static const larguraSeparador = 9.0;
 
   final Widget esquerda;
@@ -20,6 +21,17 @@ class PainelDividido extends StatefulWidget {
 class _PainelDivididoState extends State<PainelDividido> {
   double _posicao = 0.4;
 
+  /// Onde o mouse deixaria o separador se não houvesse limites. Assim ele só
+  /// volta a andar quando o mouse retorna até ele.
+  double _larguraPedida = 0;
+
+  double _larguraEsquerda(double util) {
+    const minima = PainelDividido.larguraMinima;
+    // Numa janela estreita demais para os dois mínimos, divide ao meio.
+    if (util < minima * 2) return util / 2;
+    return (util * _posicao).clamp(minima, util - minima);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
@@ -29,7 +41,7 @@ class _PainelDivididoState extends State<PainelDividido> {
           0.0,
           double.infinity,
         );
-        final larguraEsquerda = util * _posicao;
+        final larguraEsquerda = _larguraEsquerda(util);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -39,10 +51,14 @@ class _PainelDivididoState extends State<PainelDividido> {
               child: GestureDetector(
                 key: const Key('separador'),
                 behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (_) => setState(() {
+                  _larguraPedida = larguraEsquerda;
+                }),
                 onHorizontalDragUpdate: (detalhes) => setState(() {
+                  _larguraPedida += detalhes.delta.dx;
                   if (util > 0) {
-                    _posicao += detalhes.delta.dx / util;
-                    _posicao = _posicao.clamp(0.0, 1.0);
+                    _posicao = (_larguraPedida / util).clamp(0.0, 1.0);
+                    _posicao = _larguraEsquerda(util) / util;
                   }
                 }),
                 child: SizedBox(
