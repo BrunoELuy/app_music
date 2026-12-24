@@ -39,6 +39,13 @@ class PlayerController extends Notifier<EstadoPlayer> {
     await _abrir(faixa.id, tocar: true);
   }
 
+  void tocarASeguir(ItemArquivo item) {
+    final semAtual = state.idAtual == null;
+    final faixa = _novaFaixa(item);
+    _inserir(state.indiceAtual + 1, [faixa]);
+    if (semAtual) _abrir(faixa.id, tocar: false);
+  }
+
   void adicionar(List<ItemArquivo> itens) {
     if (itens.isEmpty) return;
     final semAtual = state.idAtual == null;

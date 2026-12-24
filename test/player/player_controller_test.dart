@@ -63,6 +63,13 @@ void main() {
       expect(estado().tocando, isTrue);
     });
 
+    test('tocar a seguir não interrompe a atual', () async {
+      await filaCom('ab', atual: 'a');
+      player().tocarASeguir(musica('x'));
+      expect(nomes(), ['a', 'x', 'b']);
+      expect(estado().atual?.nome, 'a');
+    });
+
     test('adicionar com a fila vazia prepara a primeira em pausa', () async {
       player().adicionar([musica('a'), musica('b')]);
       await pumpEventQueue();
