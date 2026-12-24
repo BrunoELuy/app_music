@@ -43,4 +43,21 @@ void main() {
     ].forEach(pasta);
     expect((await ler(raiz.path)).map((i) => i.nome), ['faixa.mp3']);
   });
+
+  test('a falha de uma pasta não atrapalha as outras', () async {
+    arquivo('a.mp3');
+    final sumiu = p.join(raiz.path, 'sumiu');
+
+    final resultados = await leitor.ler([sumiu, raiz.path]);
+
+    expect(
+      resultados[sumiu],
+      isA<FalhaLeitura>().having(
+        (f) => f.motivo,
+        'motivo',
+        MotivoFalha.naoExiste,
+      ),
+    );
+    expect(resultados[raiz.path], isA<PastaLida>());
+  });
 }

@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'item_arquivo.dart';
 import 'ordem_natural.dart';
 
+enum MotivoFalha { naoExiste, semPermissao, outro }
+
 sealed class ResultadoLeitura {
   const ResultadoLeitura();
 }
@@ -14,8 +16,14 @@ class PastaLida extends ResultadoLeitura {
   final List<ItemArquivo> itens;
 }
 
+class FalhaLeitura extends ResultadoLeitura {
+  const FalhaLeitura(this.motivo);
+  final MotivoFalha motivo;
+}
+
 abstract interface class LeitorPastas {
-  /// Lê só o primeiro nível de cada pasta.
+  /// Lê só o primeiro nível de cada pasta. Nunca lança: a falha de uma pasta
+  /// vem no resultado dela.
   Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos);
 }
 
@@ -31,11 +39,21 @@ class LeitorPastasDisco implements LeitorPastas {
 const _pastasDoSistema = {r'$recycle.bin', 'system volume information'};
 
 ResultadoLeitura _lerPasta(String caminho) {
-  final itens = [
-    for (final entidade in Directory(caminho).listSync())
-      ?_paraItem(caminho, entidade),
-  ];
-  return PastaLida(_ordenar(itens));
+  final pasta = Directory(caminho);
+  try {
+    final itens = [
+      for (final entidade in Directory(caminho).listSync())
+        ?_paraItem(caminho, entidade),
+    ];
+    return PastaLida(_ordenar(itens));
+  } on FileSystemException catch (erro) {
+    if (erro is PathAccessException) {
+      return const FalhaLeitura(MotivoFalha.semPermissao);
+    }
+    return FalhaLeitura(
+      pasta.existsSync() ? MotivoFalha.outro : MotivoFalha.naoExiste,
+    );
+  }
 }
 
 ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {
