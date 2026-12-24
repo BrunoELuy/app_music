@@ -56,19 +56,22 @@ Future<void> _mudar(
   String para,
 ) async {
   final mensagens = ScaffoldMessenger.of(context);
-  final resultado = await ref
-      .read(organizacaoProvider)
-      .mudar(item.caminho, para);
-  switch (resultado) {
-    case Mudou():
-      _avisarMudanca(mensagens, item, resultado);
-    case NaoMudou(:final motivo):
-      mostrarAviso(mensagens, textoNaoMudou(item.nome, motivo));
-    case Conflito():
-      mostrarAviso(
-        mensagens,
-        'Já existe "${p.basename(para)}" nesta pasta. Nada mudou.',
-      );
+  final organizacao = ref.read(organizacaoProvider);
+  while (true) {
+    final resultado = await organizacao.mudar(item.caminho, para);
+    switch (resultado) {
+      case Mudou():
+        _avisarMudanca(mensagens, item, resultado);
+        return;
+      case NaoMudou(:final motivo):
+        mostrarAviso(mensagens, textoNaoMudou(item.nome, motivo));
+        return;
+      case Conflito(:final livre):
+        if (!context.mounted) return;
+        final manter = await _perguntarSeMantemOsDois(context, para, livre);
+        if (!manter || !context.mounted) return;
+        para = livre;
+    }
   }
 }
 
@@ -81,4 +84,35 @@ void _avisarMudanca(
     mensagens,
     textoMudou(item.caminho, mudanca.para, sobrou: mudanca.sobrouOriginal),
   );
+}
+
+Future<bool> _perguntarSeMantemOsDois(
+  BuildContext context,
+  String para,
+  String livre,
+) async {
+  const letra = TextStyle(fontSize: 18);
+  final resposta = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('Já existe "${p.basename(para)}" nesta pasta'),
+      content: Text(
+        'Nada foi substituído. Você pode manter os dois, e este passa a se '
+        'chamar "${p.basename(livre)}".',
+        style: letra,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar', style: letra),
+        ),
+        FilledButton(
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Manter os dois', style: letra),
+        ),
+      ],
+    ),
+  );
+  return resposta ?? false;
 }

@@ -244,6 +244,62 @@ void main() {
     });
   });
 
+  group('nome repetido', () {
+    setUp(() => leitor.pastas['/m/Samba']!.add('solta.mp3'));
+
+    testWidgets('manter os dois usa outro nome', (tester) async {
+      await abrir(tester);
+      await arrastarESoltar(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Samba')),
+      );
+      expect(find.text('Já existe "solta.mp3" nesta pasta'), findsOneWidget);
+      expect(find.textContaining('"solta (2).mp3"'), findsOneWidget);
+
+      await tester.tap(find.text('Manter os dois'));
+      await tester.pumpAndSettle();
+      expect(leitor.pastas['/m/Samba'], [
+        'roda.mp3',
+        'solta.mp3',
+        'solta (2).mp3',
+      ]);
+      expect(
+        find.text(
+          '"solta.mp3" agora está em "Samba" e se chama "solta (2).mp3".',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('cancelar deixa tudo como estava', (tester) async {
+      await abrir(tester);
+      await arrastarESoltar(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Samba')),
+      );
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(organizador.pedidos, hasLength(1));
+      expect(leitor.pastas['/m'], contains('solta.mp3'));
+      expect(leitor.pastas['/m/Samba'], ['roda.mp3', 'solta.mp3']);
+      expect(find.text('Desfazer'), findsNothing);
+    });
+
+    testWidgets('F2 não vale com a pergunta aberta', (tester) async {
+      await abrir(tester);
+      await arrastarESoltar(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Samba')),
+      );
+      await tecla(tester, LogicalKeyboardKey.f2);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Manter os dois'), findsOneWidget);
+    });
+  });
+
   group('mover para...', () {
     testWidgets('leva para a pasta escolhida, mesmo fora da principal', (
       tester,
