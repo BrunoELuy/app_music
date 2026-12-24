@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../arquivos/item_arquivo.dart';
+import '../player/estado_player.dart';
+import '../player/player_controller.dart';
+
+const _alturaFaixa = 48.0;
+
+class Fila extends ConsumerStatefulWidget {
+  const Fila({super.key});
+
+  @override
+  ConsumerState<Fila> createState() => _FilaState();
+}
+
+class _FilaState extends ConsumerState<Fila> {
+  final _rolagem = ScrollController();
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = ref.read(playerProvider.notifier);
+    final cores = Theme.of(context).colorScheme;
+    final (fila, idAtual, tocando) = ref.watch(
+      playerProvider.select((e) => (e.fila, e.idAtual, e.tocando)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Text(
+            fila.isEmpty ? 'Fila' : 'Fila (${fila.length})',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+        ),
+        Expanded(
+          child: fila.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'Clique em uma música para tocar.',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: cores.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              : ReorderableListView.builder(
+                  scrollController: _rolagem,
+                  buildDefaultDragHandles: false,
+                  itemExtent: _alturaFaixa,
+                  itemCount: fila.length,
+                  onReorder: (de, para) =>
+                      player.mover(fila[de].id, para > de ? para - 1 : para),
+                  itemBuilder: (context, i) {
+                    final faixa = fila[i];
+                    return ReorderableDragStartListener(
+                      key: ValueKey(faixa.id),
+                      index: i,
+                      child: _LinhaDaFila(
+                        faixa: faixa,
+                        atual: faixa.id == idAtual,
+                        tocando: tocando,
+                        aoClicar: () => player.tocarFaixa(faixa.id),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LinhaDaFila extends StatelessWidget {
+  const _LinhaDaFila({
+    required this.faixa,
+    required this.atual,
+    required this.tocando,
+    required this.aoClicar,
+  });
+
+  final FaixaFila faixa;
+  final bool atual;
+  final bool tocando;
+  final VoidCallback aoClicar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final (icone, corIcone) = switch (faixa) {
+      _ when atual => (
+        tocando ? Icons.volume_up : Icons.pause,
+        cores.onPrimaryContainer,
+      ),
+      FaixaFila(item: ItemArquivo(tipo: TipoItem.video)) => (
+        Icons.movie_outlined,
+        cores.tertiary,
+      ),
+      _ => (Icons.music_note, cores.primary),
+    };
+    return Semantics(
+      selected: atual,
+      child: Material(
+        color: atual ? cores.primaryContainer : Colors.transparent,
+        child: InkWell(
+          onTap: aoClicar,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 4),
+            child: Row(
+              children: [
+                Icon(icone, size: 22, color: corIcone),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Tooltip(
+                    message: faixa.nome,
+                    child: Text(
+                      faixa.nome,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: atual ? FontWeight.w600 : null,
+                        color: atual ? cores.onPrimaryContainer : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
