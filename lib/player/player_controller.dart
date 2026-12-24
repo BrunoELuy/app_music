@@ -109,15 +109,26 @@ class PlayerController extends Notifier<EstadoPlayer> {
     if (proxima != null) {
       _abrir(proxima.id, tocar: state.tocando);
     } else {
-      _abertura++;
-      state = state.copyWith(
-        idAtual: () => null,
-        tocando: false,
-        terminou: false,
-      );
-      _gravarFila();
-      _motor.parar();
+      _parar();
     }
+  }
+
+  /// Esvazia a fila e para a música. Devolve o que chamar para desfazer.
+  VoidCallback limpar() {
+    final antes = state;
+    final posicao = antes.terminou
+        ? Duration.zero
+        : _motor.progresso.value.posicao;
+    state = state.copyWith(fila: const []);
+    _parar();
+    return () {
+      // O que entrou na fila nesse meio tempo continua nela.
+      _mudarFila([...antes.fila, ...state.fila]);
+      final id = antes.idAtual;
+      if (state.idAtual == null && id != null) {
+        _abrir(id, tocar: antes.tocando, posicao: posicao);
+      }
+    };
   }
 
   /// [destino] é a posição final da faixa, já sem contar o lugar de onde ela
@@ -231,9 +242,25 @@ class PlayerController extends Notifier<EstadoPlayer> {
     await _motor.tocar();
   }
 
+  /// Fica sem faixa atual e solta o arquivo.
+  void _parar() {
+    _abertura++;
+    state = state.copyWith(
+      idAtual: () => null,
+      tocando: false,
+      terminou: false,
+    );
+    _gravarFila();
+    _motor.parar();
+  }
+
   /// Abre a faixa [id]. Se não der certo e for para tocar, segue para as
   /// próximas até uma funcionar.
-  Future<void> _abrir(int id, {required bool tocar}) async {
+  Future<void> _abrir(
+    int id, {
+    required bool tocar,
+    Duration posicao = Duration.zero,
+  }) async {
     FaixaFila? faixa = state.fila.firstWhere((f) => f.id == id);
     while (faixa != null) {
       final abertura = ++_abertura;
@@ -244,7 +271,12 @@ class PlayerController extends Notifier<EstadoPlayer> {
         terminou: false,
       );
       _gravarFila();
-      final abriu = await _motor.abrir(faixa.item.caminho, tocar: tocar);
+      final abriu = await _motor.abrir(
+        faixa.item.caminho,
+        tocar: tocar,
+        // Só vale para a faixa pedida, não para a que tocar no lugar dela.
+        posicao: idFaixa == id ? posicao : Duration.zero,
+      );
       if (!ref.mounted || abertura != _abertura) return;
       _marcar(idFaixa, falhou: !abriu);
       // A pessoa pode ter pausado enquanto o arquivo abria.

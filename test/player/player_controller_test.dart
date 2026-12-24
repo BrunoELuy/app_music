@@ -129,6 +129,35 @@ void main() {
       expect(estado().atual?.nome, 'a');
     });
 
+    test('limpar esvazia, para e pode ser desfeito', () async {
+      await filaCom('abc', atual: 'b');
+      motor.posicaoEm(70);
+      final desfazer = player().limpar();
+      expect(nomes(), isEmpty);
+      expect(estado().atual, isNull);
+      expect(motor.arquivo, isNull);
+      await pumpEventQueue();
+      expect(preferencias.fila, isEmpty);
+
+      desfazer();
+      await pumpEventQueue();
+      expect(nomes(), ['a', 'b', 'c']);
+      expect(estado().atual?.nome, 'b');
+      expect(motor.tocando, isTrue);
+      expect(motor.progresso.value.posicao, const Duration(seconds: 70));
+    });
+
+    test('desfazer a limpeza não interrompe o que começou depois', () async {
+      await filaCom('ab', atual: 'a');
+      final desfazer = player().limpar();
+      await player().tocarAgora(musica('x'));
+      desfazer();
+      await pumpEventQueue();
+      expect(nomes(), ['a', 'b', 'x']);
+      expect(estado().atual?.nome, 'x');
+      expect(motor.arquivo, '/m/x.mp3');
+    });
+
     test('a mesma música pode estar duas vezes', () async {
       player().adicionar([musica('a'), musica('a')]);
       player().remover(estado().fila.last.id);
