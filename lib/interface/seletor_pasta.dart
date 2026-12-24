@@ -34,11 +34,26 @@ class _BotaoSelecionarPastaState extends ConsumerState<BotaoSelecionarPasta> {
   bool _escolhendo = false;
 
   Future<void> _escolher() async {
+    final mensagens = ScaffoldMessenger.of(context);
     final arvore = ref.read(arvoreProvider.notifier);
     setState(() => _escolhendo = true);
-    final pasta = await ref.read(seletorPastaProvider)(
-      ref.read(arvoreProvider).raiz,
-    );
+    String? pasta;
+    try {
+      pasta = await ref.read(seletorPastaProvider)(
+        ref.read(arvoreProvider).raiz,
+      );
+    } catch (erro) {
+      debugPrint('Falha ao abrir o seletor de pastas: $erro');
+      mensagens.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível abrir a janela de pastas. '
+            'Feche o aplicativo, abra de novo e tente outra vez.',
+            style: TextStyle(fontSize: 16),
+          ),
+        ),
+      );
+    }
     if (mounted) setState(() => _escolhendo = false);
     if (pasta != null) await arvore.abrirRaiz(pasta);
   }
