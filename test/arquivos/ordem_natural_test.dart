@@ -1,0 +1,22 @@
+import 'package:app_music/arquivos/ordem_natural.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+List<String> ordenar(List<String> nomes) =>
+    (nomes.map(ChaveNatural.new).toList()..sort()).map((c) => c.nome).toList();
+
+void main() {
+  test('números em ordem de valor', () {
+    expect(ordenar(['10 b', '2 a', '1 c', 'Faixa 12', 'Faixa 3']), [
+      '1 c',
+      '2 a',
+      '10 b',
+      'Faixa 3',
+      'Faixa 12',
+    ]);
+  });
+
+  test('aguenta sequências enormes de dígitos', () {
+    final grande = '9' * 60;
+    expect(ordenar(['1$grande', grande]), [grande, '1$grande']);
+  });
+}
