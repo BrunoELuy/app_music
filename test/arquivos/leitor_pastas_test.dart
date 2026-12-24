@@ -18,22 +18,19 @@ void main() {
   Future<List<ItemArquivo>> ler(String caminho) async =>
       ((await leitor.ler([caminho]))[caminho]! as PastaLida).itens;
 
-  test('lista só pastas, mp3 e mp4', () async {
+  test('pastas primeiro, depois só mp3 e mp4, em ordem natural', () async {
     ['10.mp3', '2.MP3', '3.Mp4', 'capa.jpg', 'semextensao'].forEach(arquivo);
     ['Rock 10', 'Rock 2', 'album.mp3'].forEach(pasta);
 
     final itens = await ler(raiz.path);
 
-    expect(
-      itens.map((i) => (i.nome, i.tipo)),
-      unorderedEquals([
-        ('album.mp3', TipoItem.pasta),
-        ('Rock 2', TipoItem.pasta),
-        ('Rock 10', TipoItem.pasta),
-        ('2.MP3', TipoItem.musica),
-        ('3.Mp4', TipoItem.video),
-        ('10.mp3', TipoItem.musica),
-      ]),
-    );
+    expect(itens.map((i) => (i.nome, i.tipo)), [
+      ('album.mp3', TipoItem.pasta),
+      ('Rock 2', TipoItem.pasta),
+      ('Rock 10', TipoItem.pasta),
+      ('2.MP3', TipoItem.musica),
+      ('3.Mp4', TipoItem.video),
+      ('10.mp3', TipoItem.musica),
+    ]);
   });
 }

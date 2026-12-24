@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'item_arquivo.dart';
+import 'ordem_natural.dart';
 
 sealed class ResultadoLeitura {
   const ResultadoLeitura();
@@ -32,7 +33,7 @@ ResultadoLeitura _lerPasta(String caminho) {
     for (final entidade in Directory(caminho).listSync())
       ?_paraItem(caminho, entidade),
   ];
-  return PastaLida(itens);
+  return PastaLida(_ordenar(itens));
 }
 
 ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {
@@ -54,4 +55,13 @@ ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {
     return null;
   }
   return ItemArquivo(caminho: p.join(pasta, nome), nome: nome, tipo: tipo);
+}
+
+List<ItemArquivo> _ordenar(List<ItemArquivo> itens) {
+  final comChave = [for (final item in itens) (ChaveNatural(item.nome), item)];
+  comChave.sort((a, b) {
+    if (a.$2.ehPasta != b.$2.ehPasta) return a.$2.ehPasta ? -1 : 1;
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final (_, item) in comChave) item];
 }
