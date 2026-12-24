@@ -49,7 +49,9 @@ void main() {
         overrides: [
           preferenciasProvider.overrideWithValue(preferencias),
           leitorPastasProvider.overrideWithValue(leitor),
-          seletorPastaProvider.overrideWithValue((_) async => escolhida),
+          seletorPastaProvider.overrideWithValue(
+            (_, {required botao}) async => escolhida,
+          ),
           motorProvider.overrideWithValue(motor),
           imagemProvider.overrideWithValue(
             ({required video}) => const SizedBox.expand(),

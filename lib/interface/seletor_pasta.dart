@@ -6,15 +6,36 @@ import '../arquivos/arvore_controller.dart';
 import 'avisos.dart';
 
 /// Abre a janela do sistema para escolher uma pasta. Null se a pessoa cancelar.
-typedef SeletorPasta = Future<String?> Function(String? pastaInicial);
+typedef SeletorPasta =
+    Future<String?> Function(String? pastaInicial, {required String botao});
 
 final seletorPastaProvider = Provider<SeletorPasta>(
   (ref) =>
-      (pastaInicial) => getDirectoryPath(
+      (pastaInicial, {required botao}) => getDirectoryPath(
         initialDirectory: pastaInicial,
-        confirmButtonText: 'Selecionar pasta',
+        confirmButtonText: botao,
       ),
 );
+
+/// Chama [seletor] e avisa se a janela não abrir.
+Future<String?> escolherPasta(
+  ScaffoldMessengerState mensagens,
+  SeletorPasta seletor, {
+  required String? pastaInicial,
+  required String botao,
+}) async {
+  try {
+    return await seletor(pastaInicial, botao: botao);
+  } catch (erro) {
+    debugPrint('Falha ao abrir o seletor de pastas: $erro');
+    mostrarAviso(
+      mensagens,
+      'Não foi possível abrir a janela de pastas. '
+      'Feche o aplicativo, abra de novo e tente outra vez.',
+    );
+    return null;
+  }
+}
 
 class BotaoSelecionarPasta extends ConsumerStatefulWidget {
   const BotaoSelecionarPasta({
@@ -38,19 +59,12 @@ class _BotaoSelecionarPastaState extends ConsumerState<BotaoSelecionarPasta> {
     final mensagens = ScaffoldMessenger.of(context);
     final arvore = ref.read(arvoreProvider.notifier);
     setState(() => _escolhendo = true);
-    String? pasta;
-    try {
-      pasta = await ref.read(seletorPastaProvider)(
-        ref.read(arvoreProvider).raiz,
-      );
-    } catch (erro) {
-      debugPrint('Falha ao abrir o seletor de pastas: $erro');
-      mostrarAviso(
-        mensagens,
-        'Não foi possível abrir a janela de pastas. '
-        'Feche o aplicativo, abra de novo e tente outra vez.',
-      );
-    }
+    final pasta = await escolherPasta(
+      mensagens,
+      ref.read(seletorPastaProvider),
+      pastaInicial: ref.read(arvoreProvider).raiz,
+      botao: 'Selecionar pasta',
+    );
     if (mounted) setState(() => _escolhendo = false);
     if (pasta != null) await arvore.abrirRaiz(pasta);
   }
