@@ -14,6 +14,7 @@ import 'menu.dart';
 import 'textos.dart';
 
 const _alturaLinha = 40.0;
+const _margemLista = 8.0;
 const _recuoMaximo = 24.0;
 
 /// Espaço que sempre sobra para o ícone e o nome, por mais funda que seja a
@@ -36,7 +37,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     super.dispose();
   }
 
-  /// Leva o item destacado para o meio da tela.
+  /// Se o item destacado não aparece, leva-o para o meio da tela.
   void _rolarAte(Destaque? destaque) {
     if (destaque == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -49,8 +50,12 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           );
       if (indice < 0) return;
       final posicao = _rolagem.position;
-      final meio =
-          (indice + 0.5) * _alturaLinha - posicao.viewportDimension / 2;
+      final topo = _margemLista + indice * _alturaLinha;
+      final visivel =
+          topo >= posicao.pixels &&
+          topo + _alturaLinha <= posicao.pixels + posicao.viewportDimension;
+      if (visivel) return;
+      final meio = topo + _alturaLinha / 2 - posicao.viewportDimension / 2;
       _rolagem.animateTo(
         meio.clamp(0.0, posicao.maxScrollExtent),
         duration: const Duration(milliseconds: 250),
@@ -147,7 +152,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
             ),
             child: ListView.builder(
               controller: _rolagem,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: _margemLista),
               itemExtent: _alturaLinha,
               itemCount: linhas.length,
               itemBuilder: (context, i) => _montarLinha(
