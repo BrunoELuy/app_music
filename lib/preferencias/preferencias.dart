@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,6 +14,13 @@ abstract interface class Preferencias {
   /// Parte da largura da janela ocupada pelo lado esquerdo, de 0 a 1.
   double? get posicaoSeparador;
   Future<void> salvarPosicaoSeparador(double posicao);
+
+  /// Caminhos da fila, na ordem.
+  List<String> get fila;
+
+  /// Posição da faixa atual em [fila].
+  int? get faixaAtual;
+  Future<void> salvarFila(List<String> caminhos, int? faixaAtual);
 }
 
 class PreferenciasGravadas implements Preferencias {
@@ -20,11 +28,13 @@ class PreferenciasGravadas implements Preferencias {
 
   static const _chavePasta = 'ultima_pasta';
   static const _chaveSeparador = 'posicao_separador';
+  static const _chaveFila = 'fila';
+  static const _chaveFaixa = 'faixa_atual';
 
   static Future<Preferencias> carregar() async => PreferenciasGravadas._(
     await SharedPreferencesWithCache.create(
       cacheOptions: const SharedPreferencesWithCacheOptions(
-        allowList: {_chavePasta, _chaveSeparador},
+        allowList: {_chavePasta, _chaveSeparador, _chaveFila, _chaveFaixa},
       ),
     ),
   );
@@ -44,12 +54,36 @@ class PreferenciasGravadas implements Preferencias {
   @override
   Future<void> salvarPosicaoSeparador(double posicao) =>
       _gravadas.setDouble(_chaveSeparador, posicao);
+
+  @override
+  List<String> get fila => _gravadas.getStringList(_chaveFila) ?? const [];
+
+  @override
+  int? get faixaAtual => _gravadas.getInt(_chaveFaixa);
+
+  @override
+  Future<void> salvarFila(List<String> caminhos, int? faixaAtual) async {
+    // A fila pode ter milhares de caminhos e quase sempre só a faixa muda.
+    if (!listEquals(caminhos, fila)) {
+      await _gravadas.setStringList(_chaveFila, caminhos);
+    }
+    if (faixaAtual == null) {
+      await _gravadas.remove(_chaveFaixa);
+    } else {
+      await _gravadas.setInt(_chaveFaixa, faixaAtual);
+    }
+  }
 }
 
 /// Usada nos testes e quando o arquivo de preferências não pode ser lido: o
 /// aplicativo abre normalmente, só não lembra das escolhas.
 class PreferenciasEmMemoria implements Preferencias {
-  PreferenciasEmMemoria({this.ultimaPasta, this.posicaoSeparador});
+  PreferenciasEmMemoria({
+    this.ultimaPasta,
+    this.posicaoSeparador,
+    this.fila = const [],
+    this.faixaAtual,
+  });
 
   @override
   String? ultimaPasta;
@@ -63,4 +97,16 @@ class PreferenciasEmMemoria implements Preferencias {
   @override
   Future<void> salvarPosicaoSeparador(double posicao) async =>
       posicaoSeparador = posicao;
+
+  @override
+  List<String> fila;
+
+  @override
+  int? faixaAtual;
+
+  @override
+  Future<void> salvarFila(List<String> caminhos, int? faixaAtual) async {
+    fila = caminhos;
+    this.faixaAtual = faixaAtual;
+  }
 }
