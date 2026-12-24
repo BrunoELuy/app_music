@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../arquivos/caminhos.dart';
 import '../arquivos/item_arquivo.dart';
 import '../preferencias/preferencias.dart';
 import 'estado_player.dart';
@@ -45,14 +46,7 @@ class PlayerController extends Notifier<EstadoPlayer> {
     _motor.definirVolume(volume);
 
     final fila = [
-      for (final caminho in preferencias.fila)
-        _novaFaixa(
-          ItemArquivo(
-            caminho: caminho,
-            nome: p.basename(caminho),
-            tipo: tipoDoArquivo(caminho) ?? TipoItem.musica,
-          ),
-        ),
+      for (final caminho in preferencias.fila) _novaFaixa(_itemEm(caminho)),
     ];
     final faixa = preferencias.faixaAtual;
     final idAtual = faixa != null && faixa >= 0 && faixa < fila.length
@@ -145,6 +139,25 @@ class PlayerController extends Notifier<EstadoPlayer> {
   void moverParaInicio(int id) => mover(id, 0);
   void moverParaFinal(int id) => mover(id, state.fila.length - 1);
 
+  // Arquivos que mudam de nome ou de lugar
+
+  /// Corrige a fila depois que [de] passou a ser [para]. Se for uma pasta, vale
+  /// para tudo dentro dela.
+  void trocarCaminho(String de, String para) {
+    if (!state.fila.any((f) => estaEm(de, f.item.caminho))) return;
+    _mudarFila([
+      for (final f in state.fila)
+        if (estaEm(de, f.item.caminho))
+          FaixaFila(
+            f.id,
+            _itemEm(depoisDaMudanca(f.item.caminho, de, para)),
+            falhou: f.falhou,
+          )
+        else
+          f,
+    ]);
+  }
+
   // Reprodução
 
   Future<void> tocarFaixa(int id) async {
@@ -226,6 +239,12 @@ class PlayerController extends Notifier<EstadoPlayer> {
   }
 
   // Interno
+
+  ItemArquivo _itemEm(String caminho) => ItemArquivo(
+    caminho: caminho,
+    nome: p.basename(caminho),
+    tipo: tipoDoArquivo(caminho) ?? TipoItem.musica,
+  );
 
   FaixaFila _novaFaixa(ItemArquivo item) => FaixaFila(++_ultimoId, item);
 

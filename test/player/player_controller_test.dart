@@ -6,6 +6,7 @@ import 'package:app_music/player/player_controller.dart';
 import 'package:app_music/preferencias/preferencias.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'motor_falso.dart';
 
@@ -327,6 +328,32 @@ void main() {
         ..volume = -5;
       expect(estado().atual, isNull);
       expect(estado().volume, 0);
+    });
+  });
+
+  group('arquivo que muda de lugar', () {
+    test('corrige a fila sem interromper a música', () async {
+      await filaCom('abc', atual: 'b');
+      final abertos = motor.abertos.length;
+      player().trocarCaminho('/m/b.mp3', '/m/Novo nome.mp3');
+      expect(nomes(), ['a', 'Novo nome', 'c']);
+      expect(estado().atual?.nome, 'Novo nome');
+      expect(motor.abertos, hasLength(abertos));
+      await pumpEventQueue();
+      expect(preferencias.fila[1], '/m/Novo nome.mp3');
+    });
+
+    test('pasta: corrige tudo dentro, e só o que está dentro', () {
+      player().adicionar([
+        for (final c in ['/m/Rock/a.mp3', '/m/Rock/x/b.mp4', '/m/Rock2/c.mp3'])
+          ItemArquivo(caminho: c, nome: p.basename(c), tipo: tipoDoArquivo(c)!),
+      ]);
+      player().trocarCaminho('/m/Rock', '/m/Antigas');
+      expect(
+        [for (final f in estado().fila) f.item.caminho.replaceAll(r'\', '/')],
+        ['/m/Antigas/a.mp3', '/m/Antigas/x/b.mp4', '/m/Rock2/c.mp3'],
+      );
+      expect(estado().fila[1].item.tipo, TipoItem.video);
     });
   });
 }
