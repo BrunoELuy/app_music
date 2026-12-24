@@ -50,6 +50,15 @@ class _FilaState extends ConsumerState<Fila> {
     });
   }
 
+  void _limpar() {
+    final desfazer = ref.read(playerProvider.notifier).limpar();
+    mostrarAviso(
+      ScaffoldMessenger.of(context),
+      'A fila foi esvaziada. Os arquivos continuam na pasta.',
+      acao: SnackBarAction(label: 'Desfazer', onPressed: desfazer),
+    );
+  }
+
   Future<void> _irParaLocal(ItemArquivo item) async {
     final mensagens = ScaffoldMessenger.of(context);
     final arvore = ref.read(arvoreProvider.notifier);
@@ -94,10 +103,38 @@ class _FilaState extends ConsumerState<Fila> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Text(
-            fila.isEmpty ? 'Fila' : 'Fila (${fila.length})',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    fila.isEmpty ? 'Fila' : 'Fila (${fila.length})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (fila.isNotEmpty)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: TextButton.icon(
+                        onPressed: _limpar,
+                        icon: const Icon(Icons.clear_all, size: 22),
+                        label: const Text('Limpar fila'),
+                        style: TextButton.styleFrom(
+                          textStyle: const TextStyle(fontSize: 16),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         Expanded(

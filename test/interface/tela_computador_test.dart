@@ -290,6 +290,23 @@ void main() {
     expect(find.text('longe.mp3'), findsOneWidget);
   });
 
+  testWidgets('limpar a fila e desfazer', (tester) async {
+    preferencias
+      ..ultimaPasta = '/m'
+      ..fila = ['/m/a.mp3', '/m/b.mp3']
+      ..faixaAtual = 0;
+    await abrir(tester);
+    await tester.tap(find.text('Limpar fila'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhuma música tocando'), findsOneWidget);
+    expect(find.text('Limpar fila'), findsNothing);
+
+    await tester.tap(find.text('Desfazer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fila (2)'), findsOneWidget);
+    expect(naFila('a'), findsOneWidget);
+  });
+
   testWidgets('arquivo que falhou aparece marcado', (tester) async {
     motor.ruins.add('/m/solta.mp3');
     preferencias.ultimaPasta = '/m';
