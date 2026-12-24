@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../preferencias/preferencias.dart';
 import 'estado_arvore.dart';
@@ -13,11 +14,25 @@ final arvoreProvider = NotifierProvider<ArvoreController, EstadoArvore>(
   ArvoreController.new,
 );
 
+enum ResultadoLocalizar {
+  achou,
+
+  /// O item está fora da pasta principal aberta.
+  outraPasta,
+
+  /// O item não existe mais no lugar onde estava.
+  sumiu,
+
+  /// Outra pasta principal foi aberta no meio da busca.
+  cancelado,
+}
+
 class ArvoreController extends Notifier<EstadoArvore> {
   String? _raiz;
   SituacaoRaiz _situacao = SituacaoRaiz.nenhuma;
   String? _selecionado;
   bool _atualizando = false;
+  Destaque? _destaque;
 
   /// Última leitura de cada pasta já aberta, inclusive a raiz.
   final _leituras = <String, ResultadoLeitura>{};
@@ -53,6 +68,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     _raiz = caminho;
     _situacao = SituacaoRaiz.carregando;
     _selecionado = null;
+    _destaque = null;
     _atualizando = false;
     _emitir();
 
@@ -85,6 +101,42 @@ class ArvoreController extends Notifier<EstadoArvore> {
   void selecionar(String caminho) {
     _selecionado = caminho;
     _emitir();
+  }
+
+  /// Abre as pastas que levam até [caminho], seleciona o item e pede para a
+  /// tela rolar até ele.
+  Future<ResultadoLocalizar> localizar(String caminho) async {
+    final raiz = _raiz;
+    if (raiz == null ||
+        _situacao != SituacaoRaiz.pronta ||
+        !p.isWithin(raiz, caminho)) {
+      return ResultadoLocalizar.outraPasta;
+    }
+    final aAbrir = <String>[];
+    var pasta = raiz;
+    for (final parte in p.split(p.relative(caminho, from: raiz))) {
+      if (!await _ler([pasta])) return ResultadoLocalizar.cancelado;
+      final item = _itemChamado(parte, _leituras[pasta]);
+      if (item == null) {
+        _emitir();
+        return ResultadoLocalizar.sumiu;
+      }
+      if (pasta != raiz) aAbrir.add(pasta);
+      pasta = item.caminho;
+    }
+    _abertas.addAll(aAbrir);
+    _selecionado = pasta;
+    _destaque = Destaque(pasta);
+    _emitir();
+    return ResultadoLocalizar.achou;
+  }
+
+  ItemArquivo? _itemChamado(String nome, ResultadoLeitura? leitura) {
+    if (leitura is! PastaLida) return null;
+    for (final item in leitura.itens) {
+      if (p.equals(item.nome, nome)) return item;
+    }
+    return null;
   }
 
   /// Lê de novo a raiz e as pastas abertas, sem fechar nada.
@@ -141,6 +193,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
       ],
       selecionado: _selecionado,
       atualizando: _atualizando,
+      destaque: _destaque,
     );
   }
 

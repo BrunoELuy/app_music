@@ -40,6 +40,12 @@ class LinhaFalha extends LinhaArvore {
   final MotivoFalha motivo;
 }
 
+/// Pedido para mostrar um item na tela, rolando a árvore até ele.
+class Destaque {
+  const Destaque(this.caminho);
+  final String caminho;
+}
+
 class EstadoArvore {
   const EstadoArvore({
     this.situacao = SituacaoRaiz.nenhuma,
@@ -48,6 +54,7 @@ class EstadoArvore {
     this.linhas = const [],
     this.selecionado,
     this.atualizando = false,
+    this.destaque,
   });
 
   final SituacaoRaiz situacao;
@@ -58,4 +65,8 @@ class EstadoArvore {
   /// Caminho do item selecionado.
   final String? selecionado;
   final bool atualizando;
+
+  /// O último pedido de "Ir para o local". Um pedido novo é sempre outro
+  /// objeto, mesmo que seja para o mesmo item.
+  final Destaque? destaque;
 }
