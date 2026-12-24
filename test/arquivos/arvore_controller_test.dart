@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/arquivos/estado_arvore.dart';
+import 'package:app_music/preferencias/preferencias.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +10,7 @@ import '../leitor_falso.dart';
 
 void main() {
   late LeitorFalso leitor;
+  late PreferenciasEmMemoria preferencias;
 
   setUp(() {
     leitor = LeitorFalso({
@@ -18,11 +20,15 @@ void main() {
       '/m/Samba': [],
       '/outra': ['b.mp3'],
     });
+    preferencias = PreferenciasEmMemoria();
   });
 
   ProviderContainer criar() {
     final c = ProviderContainer.test(
-      overrides: [leitorPastasProvider.overrideWithValue(leitor)],
+      overrides: [
+        preferenciasProvider.overrideWithValue(preferencias),
+        leitorPastasProvider.overrideWithValue(leitor),
+      ],
     );
     c.listen(arvoreProvider, (_, _) {});
     return c;
@@ -36,6 +42,13 @@ void main() {
         LinhaFalha(:final motivo) => '(${motivo.name})',
       }}',
   ];
+
+  test('sem pasta lembrada, não lê nada', () async {
+    final c = criar();
+    await pumpEventQueue();
+    expect(c.read(arvoreProvider).situacao, SituacaoRaiz.nenhuma);
+    expect(leitor.lidas, isEmpty);
+  });
 
   test('lê cada pasta só quando é aberta', () async {
     final c = criar();
@@ -71,6 +84,16 @@ void main() {
     expect(linhas(c), containsAllInOrder(['- Rock', '    show.mp4']));
   });
 
+  test('lembra a pasta e volta para ela', () async {
+    await criar().read(arvoreProvider.notifier).abrirRaiz('/m');
+    expect(preferencias.ultimaPasta, '/m');
+
+    final reaberto = criar();
+    expect(reaberto.read(arvoreProvider).situacao, SituacaoRaiz.carregando);
+    await pumpEventQueue();
+    expect(linhas(reaberto), ['+ Rock', '+ Samba', 'solta.mp3']);
+  });
+
   test('leitura atrasada da pasta anterior é descartada', () async {
     final c = criar();
     final arvore = c.read(arvoreProvider.notifier);
@@ -80,6 +103,7 @@ void main() {
     leitor.esperas['/m']!.complete();
     await lenta;
     expect(linhas(c), ['b.mp3']);
+    expect(preferencias.ultimaPasta, '/outra');
   });
 
   test('pasta que sumiu depois de listada mostra o aviso na linha', () async {

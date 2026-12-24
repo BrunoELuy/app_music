@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../preferencias/preferencias.dart';
 import 'estado_arvore.dart';
 import 'item_arquivo.dart';
 import 'leitor_pastas.dart';
@@ -30,10 +31,20 @@ class ArvoreController extends Notifier<EstadoArvore> {
   int _ultimoPedido = 0;
 
   @override
-  EstadoArvore build() => _montarEstado();
+  EstadoArvore build() {
+    final ultima = ref.read(preferenciasProvider).ultimaPasta;
+    if (ultima != null) {
+      _raiz = ultima;
+      _situacao = SituacaoRaiz.carregando;
+      Future.microtask(() => abrirRaiz(ultima));
+    }
+    return _montarEstado();
+  }
 
-  /// Abre [caminho] como pasta principal.
+  /// Abre [caminho] como pasta principal. Se der certo, ela é a que volta na
+  /// próxima abertura do aplicativo.
   Future<void> abrirRaiz(String caminho) async {
+    if (!ref.mounted) return;
     _geracao++;
     _leituras.clear();
     _abertas.clear();
@@ -46,6 +57,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     if (!await _ler([caminho])) return;
     _situacao = SituacaoRaiz.pronta;
     _emitir();
+    await ref.read(preferenciasProvider).salvarUltimaPasta(caminho);
   }
 
   Future<void> alternarPasta(String caminho) async {
