@@ -61,41 +61,46 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
             : math.min(_recuoMaximo, livre / maisFunda);
         return Material(
           color: Theme.of(context).colorScheme.surface,
-          child: ListView.builder(
-            controller: _rolagem,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemExtent: _alturaLinha,
-            itemCount: linhas.length,
-            itemBuilder: (context, i) {
-              final linha = linhas[i];
-              return CustomPaint(
-                painter: _LinhasGuia(
-                  niveis: linha.profundidade,
-                  recuo: recuo,
-                  cor: Theme.of(context).colorScheme.outlineVariant,
-                ),
-                child: switch (linha) {
-                  LinhaItem(:final item) => _LinhaDeItem(
-                    key: ValueKey(item.caminho),
-                    linha: linha,
-                    recuo: recuo * linha.profundidade,
-                    selecionada: item.caminho == estado.selecionado,
-                    aoClicar: () => item.ehPasta
-                        ? arvore.alternarPasta(item.caminho)
-                        : arvore.selecionar(item.caminho),
+          child: ScrollbarTheme(
+            data: const ScrollbarThemeData(
+              thumbVisibility: WidgetStatePropertyAll(true),
+            ),
+            child: ListView.builder(
+              controller: _rolagem,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemExtent: _alturaLinha,
+              itemCount: linhas.length,
+              itemBuilder: (context, i) {
+                final linha = linhas[i];
+                return CustomPaint(
+                  painter: _LinhasGuia(
+                    niveis: linha.profundidade,
+                    recuo: recuo,
+                    cor: Theme.of(context).colorScheme.outlineVariant,
                   ),
-                  LinhaPastaVazia() => _LinhaDeAviso(
-                    texto: 'Nenhuma música aqui',
-                    recuo: recuo * linha.profundidade,
-                  ),
-                  LinhaFalha(:final motivo) => _LinhaDeAviso(
-                    texto: textoFalhaNaLinha(motivo),
-                    recuo: recuo * linha.profundidade,
-                    falha: true,
-                  ),
-                },
-              );
-            },
+                  child: switch (linha) {
+                    LinhaItem(:final item) => _LinhaDeItem(
+                      key: ValueKey(item.caminho),
+                      linha: linha,
+                      recuo: recuo * linha.profundidade,
+                      selecionada: item.caminho == estado.selecionado,
+                      aoClicar: () => item.ehPasta
+                          ? arvore.alternarPasta(item.caminho)
+                          : arvore.selecionar(item.caminho),
+                    ),
+                    LinhaPastaVazia() => _LinhaDeAviso(
+                      texto: 'Nenhuma música aqui',
+                      recuo: recuo * linha.profundidade,
+                    ),
+                    LinhaFalha(:final motivo) => _LinhaDeAviso(
+                      texto: textoFalhaNaLinha(motivo),
+                      recuo: recuo * linha.profundidade,
+                      falha: true,
+                    ),
+                  },
+                );
+              },
+            ),
           ),
         );
       },
