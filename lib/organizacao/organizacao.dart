@@ -18,14 +18,23 @@ class Organizacao {
   Organizacao(this._ref);
 
   final Ref _ref;
+  bool _ocupado = false;
 
-  /// Muda [de] para [para], que é o caminho completo novo.
+  /// Muda [de] para [para], que é o caminho completo novo. Uma mudança por vez.
   Future<ResultadoMudanca> mudar(String de, String para) async {
-    final resultado = await _mudarNoDisco(de, para);
-    if (resultado is Mudou) {
-      await _ref.read(arvoreProvider.notifier).mudouDeLugar(de, resultado.para);
+    if (_ocupado) return const NaoMudou(MotivoMudanca.ocupado);
+    _ocupado = true;
+    try {
+      final resultado = await _mudarNoDisco(de, para);
+      if (resultado is Mudou) {
+        await _ref
+            .read(arvoreProvider.notifier)
+            .mudouDeLugar(de, resultado.para);
+      }
+      return resultado;
+    } finally {
+      _ocupado = false;
     }
-    return resultado;
   }
 
   /// Primeiro tenta sem parar a música. Só se o sistema bloquear é que solta o

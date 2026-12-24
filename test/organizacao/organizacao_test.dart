@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app_music/arquivos/arvore_controller.dart';
@@ -48,6 +49,17 @@ class MotorQueSegura extends MotorFalso {
   }
 }
 
+/// Espera o teste mandar antes de responder.
+class OrganizadorLento implements Organizador {
+  final liberar = Completer<void>();
+
+  @override
+  Future<ResultadoMudanca> mudar(String de, String para) async {
+    await liberar.future;
+    return Mudou(para);
+  }
+}
+
 /// Tudo aqui é de verdade, menos o som: disco, árvore, fila e organizador.
 void main() {
   late Directory raiz;
@@ -77,11 +89,13 @@ void main() {
 
   String em(String relativo) => p.joinAll([raiz.path, ...relativo.split('/')]);
 
-  Future<ProviderContainer> criar() async {
+  Future<ProviderContainer> criar({Organizador? organizador}) async {
     final c = ProviderContainer.test(
       overrides: [
         preferenciasProvider.overrideWithValue(preferencias),
         motorProvider.overrideWithValue(motor),
+        if (organizador != null)
+          organizadorProvider.overrideWithValue(organizador),
       ],
     );
     c.listen(arvoreProvider, (_, _) {});
@@ -262,5 +276,16 @@ void main() {
       'solta.mp3',
     ]);
     expect(c.read(arvoreProvider).selecionado, em('Antigas/Ao vivo/show.mp4'));
+  });
+
+  test('uma mudança por vez', () async {
+    final lento = OrganizadorLento();
+    final c = await criar(organizador: lento);
+    final organizacao = c.read(organizacaoProvider);
+    final primeira = organizacao.mudar(em('Rock'), em('Rock 2'));
+    final segunda = await organizacao.mudar(em('Samba'), em('Samba 2'));
+    expect((segunda as NaoMudou).motivo, MotivoMudanca.ocupado);
+    lento.liberar.complete();
+    expect(await primeira, isA<Mudou>());
   });
 }

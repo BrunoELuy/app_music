@@ -21,6 +21,8 @@ enum MotivoMudanca {
   /// Mover uma pasta para dentro dela mesma.
   dentroDeSi,
 
+  /// Outra mudança ainda não terminou.
+  ocupado,
   outro,
 }
 
