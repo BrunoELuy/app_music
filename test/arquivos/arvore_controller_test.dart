@@ -155,4 +155,54 @@ void main() {
     await arvore.alternarPasta('/m/Rock');
     expect(linhas(c), contains('  (naoExiste)'));
   });
+
+  group('localizar', () {
+    test('abre as pastas do caminho, seleciona e destaca', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaiz('/m');
+      final resultado = await arvore.localizar('/m/Rock/Ao vivo/show.mp4');
+      expect(resultado, ResultadoLocalizar.achou);
+      expect(linhas(c), [
+        '- Rock',
+        '  - Ao vivo',
+        '    show.mp4',
+        '  1.mp3',
+        '+ Samba',
+        'solta.mp3',
+      ]);
+      final estado = c.read(arvoreProvider);
+      expect(estado.selecionado, '/m/Rock/Ao vivo/show.mp4');
+      expect(estado.destaque?.caminho, '/m/Rock/Ao vivo/show.mp4');
+    });
+
+    test('pedir de novo o mesmo item é um pedido novo', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaiz('/m');
+      await arvore.localizar('/m/solta.mp3');
+      final primeiro = c.read(arvoreProvider).destaque;
+      await arvore.localizar('/m/solta.mp3');
+      expect(c.read(arvoreProvider).destaque, isNot(same(primeiro)));
+    });
+
+    test('música que sumiu não abre pastas', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaiz('/m');
+      final resultado = await arvore.localizar('/m/Rock/apagada.mp3');
+      expect(resultado, ResultadoLocalizar.sumiu);
+      expect(linhas(c), ['+ Rock', '+ Samba', 'solta.mp3']);
+    });
+
+    test('música de fora da pasta aberta', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaiz('/m');
+      expect(
+        await arvore.localizar('/outra/b.mp3'),
+        ResultadoLocalizar.outraPasta,
+      );
+    });
+  });
 }

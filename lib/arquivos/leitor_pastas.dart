@@ -22,10 +22,22 @@ class FalhaLeitura extends ResultadoLeitura {
   final MotivoFalha motivo;
 }
 
+class MusicasDaPasta {
+  const MusicasDaPasta(this.itens, {this.houveFalha = false});
+  final List<ItemArquivo> itens;
+
+  /// Alguma das pastas não pôde ser lida; as músicas dela ficaram de fora.
+  final bool houveFalha;
+}
+
 abstract interface class LeitorPastas {
   /// Lê só o primeiro nível de cada pasta. Nunca lança: a falha de uma pasta
   /// vem no resultado dela.
   Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos);
+
+  /// Todas as músicas e vídeos de [caminho] e das pastas dentro dela, na ordem
+  /// em que aparecem na árvore. Também nunca lança.
+  Future<MusicasDaPasta> lerMusicas(String caminho);
 }
 
 class LeitorPastasDisco implements LeitorPastas {
@@ -36,6 +48,45 @@ class LeitorPastasDisco implements LeitorPastas {
   @override
   Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos) =>
       Isolate.run(() => {for (final c in caminhos) c: _lerPasta(c)});
+
+  @override
+  Future<MusicasDaPasta> lerMusicas(String caminho) =>
+      Isolate.run(() => _lerMusicas(caminho));
+}
+
+MusicasDaPasta _lerMusicas(String raiz) {
+  final musicas = <ItemArquivo>[];
+  var houveFalha = false;
+
+  /// [acima] tem o endereço real das pastas que levam até aqui, para um atalho
+  /// que aponta para uma delas não prender a leitura em círculo.
+  void percorrer(String caminho, Set<String> acima) {
+    final real = _enderecoReal(caminho);
+    if (acima.contains(real)) return;
+    switch (_lerPasta(caminho)) {
+      case FalhaLeitura():
+        houveFalha = true;
+      case PastaLida(:final itens):
+        for (final item in itens) {
+          if (item.ehPasta) {
+            percorrer(item.caminho, {...acima, real});
+          } else {
+            musicas.add(item);
+          }
+        }
+    }
+  }
+
+  percorrer(raiz, const {});
+  return MusicasDaPasta(musicas, houveFalha: houveFalha);
+}
+
+String _enderecoReal(String caminho) {
+  try {
+    return Directory(caminho).resolveSymbolicLinksSync();
+  } on FileSystemException {
+    return caminho;
+  }
 }
 
 const _pastasDoSistema = {r'$recycle.bin', 'system volume information'};
@@ -76,22 +127,14 @@ ItemArquivo? _paraItem(String pasta, FileSystemEntity entidade) {
   final nome = p.basename(entidade.path);
   if (nome.startsWith('.')) return null;
 
-  final TipoItem tipo;
+  final TipoItem? tipo;
   if (entidade is Directory) {
     if (_pastasDoSistema.contains(nome.toLowerCase())) return null;
     tipo = TipoItem.pasta;
-  } else if (entidade is File) {
-    switch (p.extension(nome).toLowerCase()) {
-      case '.mp3':
-        tipo = TipoItem.musica;
-      case '.mp4':
-        tipo = TipoItem.video;
-      default:
-        return null;
-    }
   } else {
-    return null;
+    tipo = entidade is File ? tipoDoArquivo(nome) : null;
   }
+  if (tipo == null) return null;
   return ItemArquivo(caminho: p.join(pasta, nome), nome: nome, tipo: tipo);
 }
 

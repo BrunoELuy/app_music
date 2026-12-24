@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
+import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
+import 'avisos.dart';
+import 'menu.dart';
 import 'textos.dart';
 
 const _alturaLinha = 40.0;
@@ -32,16 +35,92 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     super.dispose();
   }
 
+  /// Leva o item destacado para o meio da tela.
+  void _rolarAte(Destaque? destaque) {
+    if (destaque == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_rolagem.hasClients) return;
+      final indice = ref
+          .read(arvoreProvider)
+          .linhas
+          .indexWhere(
+            (l) => l is LinhaItem && l.item.caminho == destaque.caminho,
+          );
+      if (indice < 0) return;
+      final posicao = _rolagem.position;
+      final meio =
+          (indice + 0.5) * _alturaLinha - posicao.viewportDimension / 2;
+      _rolagem.animateTo(
+        meio.clamp(0.0, posicao.maxScrollExtent),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  void _clicar(ItemArquivo item) {
+    final arvore = ref.read(arvoreProvider.notifier);
+    if (item.ehPasta) {
+      arvore.alternarPasta(item.caminho);
+    } else {
+      arvore.selecionar(item.caminho);
+      ref.read(playerProvider.notifier).tocarAgora(item);
+    }
+  }
+
+  Future<void> _adicionarPasta(ItemArquivo pasta) async {
+    final mensagens = ScaffoldMessenger.of(context);
+    final player = ref.read(playerProvider.notifier);
+    final musicas = await ref
+        .read(leitorPastasProvider)
+        .lerMusicas(pasta.caminho);
+    player.adicionar(musicas.itens);
+    mostrarAviso(
+      mensagens,
+      textoAdicionadas(musicas.itens.length, houveFalha: musicas.houveFalha),
+    );
+  }
+
+  List<OpcaoMenu> _opcoes(ItemArquivo item) {
+    final player = ref.read(playerProvider.notifier);
+    if (item.ehPasta) {
+      return [
+        OpcaoMenu(
+          Icons.playlist_add,
+          'Adicionar tudo à fila',
+          () => _adicionarPasta(item),
+        ),
+      ];
+    }
+    return [
+      OpcaoMenu(Icons.play_arrow, 'Tocar agora', () => player.tocarAgora(item)),
+      OpcaoMenu(
+        Icons.playlist_play,
+        'Tocar a seguir',
+        () => player.tocarASeguir(item),
+      ),
+      OpcaoMenu(
+        Icons.playlist_add,
+        'Adicionar à fila',
+        () => player.adicionar([item]),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final estado = ref.watch(arvoreProvider);
-    final arvore = ref.read(arvoreProvider.notifier);
     final linhas = estado.linhas;
 
     // Outra pasta principal começa do topo.
     ref.listen(arvoreProvider.select((e) => e.raiz), (_, _) {
       if (_rolagem.hasClients) _rolagem.jumpTo(0);
     });
+
+    ref.listen(
+      arvoreProvider.select((e) => e.destaque),
+      (_, destaque) => _rolarAte(destaque),
+    );
 
     if (estado.situacao == SituacaoRaiz.carregando) {
       return const AparecerDepois(
@@ -84,9 +163,8 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
                       linha: linha,
                       recuo: recuo * linha.profundidade,
                       selecionada: item.caminho == estado.selecionado,
-                      aoClicar: () => item.ehPasta
-                          ? arvore.alternarPasta(item.caminho)
-                          : arvore.selecionar(item.caminho),
+                      aoClicar: () => _clicar(item),
+                      opcoes: () => _opcoes(item),
                     ),
                     LinhaPastaVazia() => _LinhaDeAviso(
                       texto: 'Nenhuma música aqui',
@@ -115,12 +193,14 @@ class _LinhaDeItem extends StatelessWidget {
     required this.recuo,
     required this.selecionada,
     required this.aoClicar,
+    required this.opcoes,
   });
 
   final LinhaItem linha;
   final double recuo;
   final bool selecionada;
   final VoidCallback aoClicar;
+  final List<OpcaoMenu> Function() opcoes;
 
   @override
   Widget build(BuildContext context) {
@@ -141,8 +221,10 @@ class _LinhaDeItem extends StatelessWidget {
         color: selecionada ? cores.secondaryContainer : null,
         child: InkWell(
           onTap: aoClicar,
+          onSecondaryTapUp: (toque) =>
+              abrirMenu(context, toque.globalPosition, opcoes()),
           child: Padding(
-            padding: EdgeInsets.only(left: recuo + 4, right: 12),
+            padding: EdgeInsets.only(left: recuo + 4, right: 4),
             child: Row(
               children: [
                 SizedBox(
@@ -171,6 +253,7 @@ class _LinhaDeItem extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
+                BotaoMenu(opcoes: opcoes),
               ],
             ),
           ),

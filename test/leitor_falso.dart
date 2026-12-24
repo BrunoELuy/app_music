@@ -23,6 +23,24 @@ class LeitorFalso implements LeitorPastas {
     return resultados;
   }
 
+  @override
+  Future<MusicasDaPasta> lerMusicas(String caminho) async {
+    switch (_ler(caminho)) {
+      case FalhaLeitura():
+        return const MusicasDaPasta([], houveFalha: true);
+      case PastaLida(:final itens):
+        final dentro = [
+          for (final item in itens)
+            item.ehPasta
+                ? await lerMusicas(item.caminho)
+                : MusicasDaPasta([item]),
+        ];
+        return MusicasDaPasta([
+          for (final d in dentro) ...d.itens,
+        ], houveFalha: dentro.any((d) => d.houveFalha));
+    }
+  }
+
   ResultadoLeitura _ler(String caminho) {
     final nomes = pastas[caminho];
     if (nomes == null) return const FalhaLeitura(MotivoFalha.naoExiste);
