@@ -94,4 +94,27 @@ void main() {
       expect(motor.tocando, isTrue);
     });
   });
+
+  group('controles', () {
+    test('no fim da faixa vai para a próxima; no fim da fila, para', () async {
+      await filaCom('ab', atual: 'a');
+      motor.chegarAoFim();
+      await pumpEventQueue();
+      expect(estado().atual?.nome, 'b');
+      expect(estado().tocando, isTrue);
+
+      motor.chegarAoFim();
+      await pumpEventQueue();
+      expect(estado().atual?.nome, 'b');
+      expect(estado().tocando, isFalse);
+    });
+
+    test('tocar depois do fim segue para o que entrou na fila', () async {
+      await filaCom('a', atual: 'a');
+      motor.chegarAoFim();
+      player().adicionar([musica('b')]);
+      await player().alternar();
+      expect(estado().atual?.nome, 'b');
+    });
+  });
 }

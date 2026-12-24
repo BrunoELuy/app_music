@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../arquivos/item_arquivo.dart';
@@ -22,6 +24,9 @@ class PlayerController extends Notifier<EstadoPlayer> {
 
   @override
   EstadoPlayer build() {
+    final fim = _motor.terminou.listen((_) => _aoTerminar());
+    ref.onDispose(fim.cancel);
+
     return const EstadoPlayer();
   }
 
@@ -88,9 +93,17 @@ class PlayerController extends Notifier<EstadoPlayer> {
       if (state.fila.isNotEmpty) {
         await _abrir(state.fila.first.id, tocar: true);
       }
+    } else if (state.terminou && state.proxima != null) {
+      // Entraram músicas na fila depois que ela acabou.
+      await proxima();
     } else {
       await tocarFaixa(atual.id);
     }
+  }
+
+  Future<void> proxima() async {
+    final proxima = state.proxima;
+    if (proxima != null) await _abrir(proxima.id, tocar: true);
   }
 
   // Interno
@@ -113,5 +126,14 @@ class PlayerController extends Notifier<EstadoPlayer> {
     final faixa = state.fila.firstWhere((f) => f.id == id);
     state = state.copyWith(idAtual: () => id, tocando: tocar, terminou: false);
     await _motor.abrir(faixa.item.caminho, tocar: tocar);
+  }
+
+  void _aoTerminar() {
+    if (state.idAtual == null) return;
+    if (state.proxima != null) {
+      proxima();
+    } else {
+      state = state.copyWith(tocando: false, terminou: true);
+    }
   }
 }
