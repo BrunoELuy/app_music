@@ -55,9 +55,11 @@ class ArvoreController extends Notifier<EstadoArvore> {
     _emitir();
 
     if (!await _ler([caminho])) return;
-    _situacao = SituacaoRaiz.pronta;
+    _conferirRaiz();
     _emitir();
-    await ref.read(preferenciasProvider).salvarUltimaPasta(caminho);
+    if (_situacao == SituacaoRaiz.pronta) {
+      await ref.read(preferenciasProvider).salvarUltimaPasta(caminho);
+    }
   }
 
   Future<void> alternarPasta(String caminho) async {
@@ -94,6 +96,12 @@ class ArvoreController extends Notifier<EstadoArvore> {
     return true;
   }
 
+  void _conferirRaiz() {
+    _situacao = _leituras[_raiz] is FalhaLeitura
+        ? SituacaoRaiz.indisponivel
+        : SituacaoRaiz.pronta;
+  }
+
   void _emitir() => state = _montarEstado();
 
   EstadoArvore _montarEstado() {
@@ -101,6 +109,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     return EstadoArvore(
       situacao: _situacao,
       raiz: _raiz,
+      falha: leituraRaiz is FalhaLeitura ? leituraRaiz.motivo : null,
       linhas: [
         if (_situacao == SituacaoRaiz.pronta) ..._linhasDe(leituraRaiz, 0),
       ],

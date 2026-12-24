@@ -94,6 +94,22 @@ void main() {
     expect(linhas(reaberto), ['+ Rock', '+ Samba', 'solta.mp3']);
   });
 
+  test('pasta lembrada que sumiu: avisa e não esquece', () async {
+    preferencias.ultimaPasta = '/pendrive';
+    final c = criar();
+    c.read(arvoreProvider);
+    await pumpEventQueue();
+    expect(c.read(arvoreProvider).situacao, SituacaoRaiz.indisponivel);
+    expect(preferencias.ultimaPasta, '/pendrive');
+  });
+
+  test('uma pasta que não abre não substitui a lembrada', () async {
+    final arvore = criar().read(arvoreProvider.notifier);
+    await arvore.abrirRaiz('/m');
+    await arvore.abrirRaiz('/nada');
+    expect(preferencias.ultimaPasta, '/m');
+  });
+
   test('leitura atrasada da pasta anterior é descartada', () async {
     final c = criar();
     final arvore = c.read(arvoreProvider.notifier);

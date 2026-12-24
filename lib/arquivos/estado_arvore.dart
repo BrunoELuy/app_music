@@ -6,6 +6,9 @@ enum SituacaoRaiz {
   nenhuma,
   carregando,
   pronta,
+
+  /// A pasta escolhida não pôde ser aberta (pendrive removido, por exemplo).
+  indisponivel,
 }
 
 /// Uma linha visível da árvore. A árvore é entregue já achatada, para a lista
@@ -41,12 +44,14 @@ class EstadoArvore {
   const EstadoArvore({
     this.situacao = SituacaoRaiz.nenhuma,
     this.raiz,
+    this.falha,
     this.linhas = const [],
     this.selecionado,
   });
 
   final SituacaoRaiz situacao;
   final String? raiz;
+  final MotivoFalha? falha;
   final List<LinhaArvore> linhas;
 
   /// Caminho do item selecionado.
