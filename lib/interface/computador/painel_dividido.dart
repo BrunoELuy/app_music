@@ -6,6 +6,8 @@ class PainelDividido extends StatefulWidget {
     super.key,
     required this.esquerda,
     required this.direita,
+    required this.aoSoltar,
+    this.posicaoInicial = 0.4,
   });
 
   static const larguraMinima = 260.0;
@@ -14,12 +16,18 @@ class PainelDividido extends StatefulWidget {
   final Widget esquerda;
   final Widget direita;
 
+  /// Parte da largura ocupada pela esquerda, de 0 a 1.
+  final double posicaoInicial;
+
+  /// Chamado com a nova posição quando a pessoa termina de arrastar.
+  final ValueChanged<double> aoSoltar;
+
   @override
   State<PainelDividido> createState() => _PainelDivididoState();
 }
 
 class _PainelDivididoState extends State<PainelDividido> {
-  double _posicao = 0.4;
+  late double _posicao = widget.posicaoInicial;
 
   /// Onde o mouse deixaria o separador se não houvesse limites. Assim ele só
   /// volta a andar quando o mouse retorna até ele.
@@ -36,6 +44,7 @@ class _PainelDivididoState extends State<PainelDividido> {
 
   void _soltar() {
     setState(() => _arrastando = false);
+    widget.aoSoltar(_posicao);
   }
 
   @override

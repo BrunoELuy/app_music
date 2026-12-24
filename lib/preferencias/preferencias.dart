@@ -9,17 +9,22 @@ final preferenciasProvider = Provider<Preferencias>(
 abstract interface class Preferencias {
   String? get ultimaPasta;
   Future<void> salvarUltimaPasta(String caminho);
+
+  /// Parte da largura da janela ocupada pelo lado esquerdo, de 0 a 1.
+  double? get posicaoSeparador;
+  Future<void> salvarPosicaoSeparador(double posicao);
 }
 
 class PreferenciasGravadas implements Preferencias {
   PreferenciasGravadas._(this._gravadas);
 
   static const _chavePasta = 'ultima_pasta';
+  static const _chaveSeparador = 'posicao_separador';
 
   static Future<Preferencias> carregar() async => PreferenciasGravadas._(
     await SharedPreferencesWithCache.create(
       cacheOptions: const SharedPreferencesWithCacheOptions(
-        allowList: {_chavePasta},
+        allowList: {_chavePasta, _chaveSeparador},
       ),
     ),
   );
@@ -32,16 +37,30 @@ class PreferenciasGravadas implements Preferencias {
   @override
   Future<void> salvarUltimaPasta(String caminho) =>
       _gravadas.setString(_chavePasta, caminho);
+
+  @override
+  double? get posicaoSeparador => _gravadas.getDouble(_chaveSeparador);
+
+  @override
+  Future<void> salvarPosicaoSeparador(double posicao) =>
+      _gravadas.setDouble(_chaveSeparador, posicao);
 }
 
 /// Usada nos testes e quando o arquivo de preferências não pode ser lido: o
 /// aplicativo abre normalmente, só não lembra das escolhas.
 class PreferenciasEmMemoria implements Preferencias {
-  PreferenciasEmMemoria({this.ultimaPasta});
+  PreferenciasEmMemoria({this.ultimaPasta, this.posicaoSeparador});
 
   @override
   String? ultimaPasta;
 
   @override
+  double? posicaoSeparador;
+
+  @override
   Future<void> salvarUltimaPasta(String caminho) async => ultimaPasta = caminho;
+
+  @override
+  Future<void> salvarPosicaoSeparador(double posicao) async =>
+      posicaoSeparador = posicao;
 }

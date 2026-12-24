@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 
 import '../../arquivos/arvore_controller.dart';
 import '../../arquivos/estado_arvore.dart';
+import '../../preferencias/preferencias.dart';
 import '../arvore_pastas.dart';
 import '../seletor_pasta.dart';
 import 'painel_dividido.dart';
@@ -25,17 +26,20 @@ class TelaComputador extends ConsumerWidget {
   }
 }
 
-class _TelaPrincipal extends StatelessWidget {
+class _TelaPrincipal extends ConsumerWidget {
   const _TelaPrincipal();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preferencias = ref.read(preferenciasProvider);
     return Column(
       children: [
         const _BarraSuperior(),
         const Divider(height: 1),
         Expanded(
           child: PainelDividido(
+            posicaoInicial: preferencias.posicaoSeparador ?? 0.4,
+            aoSoltar: preferencias.salvarPosicaoSeparador,
             esquerda: const ArvorePastas(),
             direita: const _PainelPlayer(),
           ),
