@@ -21,3 +21,7 @@ String enderecoReal(String pasta) {
     return pasta;
   }
 }
+
+/// [caminho] é o próprio [lugar] ou está dentro dele.
+bool estaEm(String lugar, String caminho) =>
+    p.equals(lugar, caminho) || p.isWithin(lugar, caminho);
