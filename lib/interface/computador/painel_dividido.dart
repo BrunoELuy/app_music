@@ -24,6 +24,8 @@ class _PainelDivididoState extends State<PainelDividido> {
   /// Onde o mouse deixaria o separador se não houvesse limites. Assim ele só
   /// volta a andar quando o mouse retorna até ele.
   double _larguraPedida = 0;
+  bool _arrastando = false;
+  bool _mouseEmCima = false;
 
   double _larguraEsquerda(double util) {
     const minima = PainelDividido.larguraMinima;
@@ -32,9 +34,14 @@ class _PainelDivididoState extends State<PainelDividido> {
     return (util * _posicao).clamp(minima, util - minima);
   }
 
+  void _soltar() {
+    setState(() => _arrastando = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
+    final destacado = _arrastando || _mouseEmCima;
     return LayoutBuilder(
       builder: (context, limites) {
         final util = (limites.maxWidth - PainelDividido.larguraSeparador).clamp(
@@ -48,10 +55,13 @@ class _PainelDivididoState extends State<PainelDividido> {
             SizedBox(width: larguraEsquerda, child: widget.esquerda),
             MouseRegion(
               cursor: SystemMouseCursors.resizeLeftRight,
+              onEnter: (_) => setState(() => _mouseEmCima = true),
+              onExit: (_) => setState(() => _mouseEmCima = false),
               child: GestureDetector(
                 key: const Key('separador'),
                 behavior: HitTestBehavior.opaque,
                 onHorizontalDragStart: (_) => setState(() {
+                  _arrastando = true;
                   _larguraPedida = larguraEsquerda;
                 }),
                 onHorizontalDragUpdate: (detalhes) => setState(() {
@@ -61,10 +71,17 @@ class _PainelDivididoState extends State<PainelDividido> {
                     _posicao = _larguraEsquerda(util) / util;
                   }
                 }),
+                onHorizontalDragEnd: (_) => _soltar(),
+                onHorizontalDragCancel: () {
+                  if (_arrastando) _soltar();
+                },
                 child: SizedBox(
                   width: PainelDividido.larguraSeparador,
                   child: Center(
-                    child: Container(width: 1, color: cores.outlineVariant),
+                    child: Container(
+                      width: destacado ? 4 : 1,
+                      color: destacado ? cores.primary : cores.outlineVariant,
+                    ),
                   ),
                 ),
               ),
