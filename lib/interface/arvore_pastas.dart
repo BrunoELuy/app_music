@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
+import 'aparecer_depois.dart';
 import 'textos.dart';
 
 const _alturaLinha = 40.0;
@@ -23,6 +24,14 @@ class ArvorePastas extends ConsumerWidget {
     final estado = ref.watch(arvoreProvider);
     final arvore = ref.read(arvoreProvider.notifier);
     final linhas = estado.linhas;
+
+    if (estado.situacao == SituacaoRaiz.carregando) {
+      return const AparecerDepois(
+        child: Center(
+          child: Text('Abrindo a pasta...', style: TextStyle(fontSize: 18)),
+        ),
+      );
+    }
 
     final maisFunda = linhas.fold(0, (m, l) => math.max(m, l.profundidade));
 
@@ -131,6 +140,13 @@ class _LinhaDeItem extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (linha.lendo)
+                  const AparecerDepois(
+                    child: SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
               ],
             ),
           ),
