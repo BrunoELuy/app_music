@@ -1,0 +1,165 @@
+import 'dart:io';
+
+import 'package:app_music/arquivos/arvore_controller.dart';
+import 'package:app_music/arquivos/estado_arvore.dart';
+import 'package:app_music/arquivos/organizador.dart';
+import 'package:app_music/organizacao/organizacao.dart';
+import 'package:app_music/player/player_controller.dart';
+import 'package:app_music/preferencias/preferencias.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+import '../player/motor_falso.dart';
+
+/// Segura o arquivo aberto como um player que não divide com ninguém. No
+/// Windows, isso impede de renomear e mover.
+class MotorQueSegura extends MotorFalso {
+  RandomAccessFile? _preso;
+
+  /// Quantas vezes o arquivo teve de ser solto.
+  int paradas = 0;
+
+  @override
+  Future<bool> abrir(
+    String caminho, {
+    required bool tocar,
+    Duration posicao = Duration.zero,
+  }) async {
+    _soltar();
+    if (!File(caminho).existsSync()) return false;
+    _preso = File(caminho).openSync();
+    return super.abrir(caminho, tocar: tocar, posicao: posicao);
+  }
+
+  @override
+  Future<void> parar() {
+    paradas++;
+    _soltar();
+    return super.parar();
+  }
+
+  @override
+  Future<void> encerrar() async => _soltar();
+
+  void _soltar() {
+    _preso?.closeSync();
+    _preso = null;
+  }
+}
+
+/// Tudo aqui é de verdade, menos o som: disco, árvore, fila e organizador.
+void main() {
+  late Directory raiz;
+  late MotorQueSegura motor;
+  late PreferenciasEmMemoria preferencias;
+
+  setUp(() {
+    raiz = Directory.systemTemp.createTempSync('app_music_teste_');
+    motor = MotorQueSegura();
+    preferencias = PreferenciasEmMemoria();
+    for (final nome in [
+      'Rock/a.mp3',
+      'Rock/b.mp3',
+      'Rock/Ao vivo/show.mp4',
+      'Samba/a.mp3',
+      'solta.mp3',
+    ]) {
+      File(p.join(raiz.path, p.normalize(nome)))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(nome);
+    }
+  });
+  tearDown(() async {
+    await motor.encerrar();
+    raiz.deleteSync(recursive: true);
+  });
+
+  String em(String relativo) => p.joinAll([raiz.path, ...relativo.split('/')]);
+
+  Future<ProviderContainer> criar() async {
+    final c = ProviderContainer.test(
+      overrides: [
+        preferenciasProvider.overrideWithValue(preferencias),
+        motorProvider.overrideWithValue(motor),
+      ],
+    );
+    c.listen(arvoreProvider, (_, _) {});
+    await c.read(arvoreProvider.notifier).abrirRaiz(raiz.path);
+    return c;
+  }
+
+  Future<void> tocar(ProviderContainer c, List<String> arquivos) async {
+    preferencias.fila = [for (final a in arquivos) em(a)];
+    preferencias.faixaAtual = 0;
+    c.read(playerProvider);
+    await pumpEventQueue();
+    await c.read(playerProvider.notifier).alternar();
+    motor.posicaoEm(95);
+  }
+
+  List<String> fila(ProviderContainer c) => [
+    for (final f in c.read(playerProvider).fila)
+      p.relative(f.item.caminho, from: raiz.path).replaceAll(r'\', '/'),
+  ];
+
+  List<String> arvore(ProviderContainer c) => [
+    for (final l in c.read(arvoreProvider).linhas)
+      if (l is LinhaItem) l.item.nome,
+  ];
+
+  test('mudar outro arquivo não interrompe a música', () async {
+    final c = await criar();
+    await tocar(c, ['Rock/a.mp3']);
+    await c
+        .read(organizacaoProvider)
+        .mudar(em('Rock/b.mp3'), em('Samba/b.mp3'));
+    expect(motor.paradas, 0);
+    expect(motor.progresso.value.posicao, const Duration(seconds: 95));
+  });
+
+  test('conflito não mexe em nada nem interrompe a música', () async {
+    final c = await criar();
+    await tocar(c, ['Rock/a.mp3']);
+    final r = await c
+        .read(organizacaoProvider)
+        .mudar(em('Rock/a.mp3'), em('Samba/a.mp3'));
+    expect((r as Conflito).livre, em('Samba/a (2).mp3'));
+    expect(File(em('Samba/a.mp3')).readAsStringSync(), 'Samba/a.mp3');
+    expect(fila(c), ['Rock/a.mp3']);
+    expect(motor.arquivo, em('Rock/a.mp3'));
+    expect(motor.paradas, 0);
+  });
+
+  test('desfazer com o lugar antigo ocupado não substitui', () async {
+    final c = await criar();
+    final organizacao = c.read(organizacaoProvider);
+    await organizacao.mudar(em('solta.mp3'), em('Rock/solta.mp3'));
+    File(em('solta.mp3')).writeAsStringSync('outra');
+    final volta = await organizacao.mudar(
+      em('Rock/solta.mp3'),
+      em('solta.mp3'),
+    );
+    expect(volta, isA<Conflito>());
+    expect(File(em('solta.mp3')).readAsStringSync(), 'outra');
+    expect(File(em('Rock/solta.mp3')).readAsStringSync(), 'solta.mp3');
+  });
+
+  test('renomear pasta aberta mantém tudo aberto e selecionado', () async {
+    final c = await criar();
+    await c
+        .read(arvoreProvider.notifier)
+        .localizar(em('Rock/Ao vivo/show.mp4'));
+    await c.read(organizacaoProvider).mudar(em('Rock'), em('Antigas'));
+    expect(arvore(c), [
+      'Antigas',
+      'Ao vivo',
+      'show.mp4',
+      'a.mp3',
+      'b.mp3',
+      'Samba',
+      'solta.mp3',
+    ]);
+    expect(c.read(arvoreProvider).selecionado, em('Antigas/Ao vivo/show.mp4'));
+  });
+}
