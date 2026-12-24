@@ -13,3 +13,13 @@ String textoFalhaNaRaiz(MotivoFalha? motivo) => switch (motivo) {
     'Se ela está em um pendrive ou HD externo, conecte-o e clique em '
         '"Tentar de novo". Se ela mudou de lugar, escolha a pasta outra vez.',
 };
+
+/// 3:07 ou, a partir de uma hora, 1:03:07.
+String textoTempo(Duration tempo) {
+  String dois(int n) => n.toString().padLeft(2, '0');
+  final minutos = tempo.inMinutes.remainder(60);
+  final segundos = dois(tempo.inSeconds.remainder(60));
+  return tempo.inHours > 0
+      ? '${tempo.inHours}:${dois(minutos)}:$segundos'
+      : '$minutos:$segundos';
+}
