@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/organizador.dart';
@@ -34,9 +35,13 @@ class Organizacao {
     final player = _ref.read(playerProvider.notifier);
     VoidCallback? retomar;
     try {
+      // Entre discos, o original é apagado no final e já precisa estar solto.
+      if (_discosDiferentes(de, para) && player.usa(de)) {
+        retomar = await player.soltar();
+      }
       var resultado = await organizador.mudar(de, para);
       if (_bloqueado(resultado) && player.usa(de)) {
-        retomar = await player.soltar();
+        retomar ??= await player.soltar();
         // O sistema pode demorar um instante para liberar o arquivo.
         for (var vez = 0; vez < 10 && _bloqueado(resultado); vez++) {
           if (vez > 0) {
@@ -57,3 +62,6 @@ bool _bloqueado(ResultadoMudanca resultado) =>
     resultado is NaoMudou &&
     (resultado.motivo == MotivoMudanca.emUso ||
         resultado.motivo == MotivoMudanca.semPermissao);
+
+bool _discosDiferentes(String a, String b) =>
+    p.rootPrefix(a).toLowerCase() != p.rootPrefix(b).toLowerCase();
