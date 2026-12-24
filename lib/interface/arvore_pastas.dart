@@ -16,14 +16,32 @@ const _recuoMaximo = 24.0;
 /// pasta.
 const _larguraReservada = 180.0;
 
-class ArvorePastas extends ConsumerWidget {
+class ArvorePastas extends ConsumerStatefulWidget {
   const ArvorePastas({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ArvorePastas> createState() => _ArvorePastasState();
+}
+
+class _ArvorePastasState extends ConsumerState<ArvorePastas> {
+  final _rolagem = ScrollController();
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final estado = ref.watch(arvoreProvider);
     final arvore = ref.read(arvoreProvider.notifier);
     final linhas = estado.linhas;
+
+    // Outra pasta principal começa do topo.
+    ref.listen(arvoreProvider.select((e) => e.raiz), (_, _) {
+      if (_rolagem.hasClients) _rolagem.jumpTo(0);
+    });
 
     if (estado.situacao == SituacaoRaiz.carregando) {
       return const AparecerDepois(
@@ -44,6 +62,7 @@ class ArvorePastas extends ConsumerWidget {
         return Material(
           color: Theme.of(context).colorScheme.surface,
           child: ListView.builder(
+            controller: _rolagem,
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemExtent: _alturaLinha,
             itemCount: linhas.length,
