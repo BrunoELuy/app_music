@@ -205,4 +205,29 @@ void main() {
       );
     });
   });
+
+  group('item que muda de lugar', () {
+    test('mover para pasta fechada não a abre', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaiz('/m');
+      leitor.pastas
+        ..['/m'] = ['Rock/', 'Samba/']
+        ..['/m/Samba'] = ['solta.mp3'];
+      await arvore.mudouDeLugar('/m/solta.mp3', '/m/Samba/solta.mp3');
+      expect(linhas(c), ['+ Rock', '+ Samba']);
+      await arvore.alternarPasta('/m/Samba');
+      expect(linhas(c), ['+ Rock', '- Samba', '  solta.mp3']);
+    });
+
+    test('levar para fora da pasta principal só tira da árvore', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaiz('/m');
+      await arvore.alternarPasta('/m/Rock');
+      leitor.pastas['/m'] = ['Samba/', 'solta.mp3'];
+      await arvore.mudouDeLugar('/m/Rock', '/outra/Rock');
+      expect(linhas(c), ['+ Samba', 'solta.mp3']);
+    });
+  });
 }
