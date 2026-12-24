@@ -1,17 +1,22 @@
-import 'dart:ui';
-
 import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/computador/painel_dividido.dart';
+import 'package:app_music/interface/fila.dart';
 import 'package:app_music/interface/seletor_pasta.dart';
+import 'package:app_music/interface/visor.dart';
+import 'package:app_music/player/motor.dart';
+import 'package:app_music/player/player_controller.dart';
 import 'package:app_music/preferencias/preferencias.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../leitor_falso.dart';
+import '../player/motor_falso.dart';
 
 void main() {
+  late MotorFalso motor;
   late LeitorFalso leitor;
   late PreferenciasEmMemoria preferencias;
   String? escolhida;
@@ -22,6 +27,7 @@ void main() {
       '/m/Rock': ['1.mp3', 'clipe.mp4'],
     });
     preferencias = PreferenciasEmMemoria();
+    motor = MotorFalso();
     escolhida = '/m';
   });
 
@@ -39,6 +45,10 @@ void main() {
           preferenciasProvider.overrideWithValue(preferencias),
           leitorPastasProvider.overrideWithValue(leitor),
           seletorPastaProvider.overrideWithValue((_) async => escolhida),
+          motorProvider.overrideWithValue(motor),
+          imagemProvider.overrideWithValue(
+            ({required video}) => const SizedBox.expand(),
+          ),
         ],
         child: const Aplicativo(),
       ),
@@ -160,6 +170,44 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.textContaining('nome comprido'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  Finder naFila(String nome) =>
+      find.descendant(of: find.byType(Fila), matching: find.text(nome));
+
+  testWidgets('fila: arrastar muda a ordem e o X remove', (tester) async {
+    preferencias
+      ..ultimaPasta = '/m'
+      ..fila = ['/m/a.mp3', '/m/b.mp3', '/m/c.mp3']
+      ..faixaAtual = 0;
+    await abrir(tester);
+
+    final mouse = await tester.startGesture(
+      tester.getCenter(naFila('a')),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 12; i++) {
+      await mouse.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(preferencias.fila, ['/m/b.mp3', '/m/c.mp3', '/m/a.mp3']);
+
+    await tester.tap(find.byTooltip('Remover da fila').first);
+    await tester.pumpAndSettle();
+    expect(preferencias.fila, ['/m/c.mp3', '/m/a.mp3']);
+    expect(motor.tocando, isFalse, reason: 'arrastar não é clicar');
+  });
+
+  testWidgets('janela pequena não estoura o player', (tester) async {
+    preferencias
+      ..ultimaPasta = '/m'
+      ..fila = ['/m/${'nome comprido ' * 20}.mp4']
+      ..faixaAtual = 0;
+    motor.imagem.value = TipoImagem.video;
+    await abrir(tester, janela: const Size(480, 260));
     expect(tester.takeException(), isNull);
   });
 }

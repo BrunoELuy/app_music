@@ -9,6 +9,7 @@ import '../arvore_pastas.dart';
 import '../seletor_pasta.dart';
 import '../textos.dart';
 import 'painel_dividido.dart';
+import 'painel_player.dart';
 
 class TelaComputador extends ConsumerWidget {
   const TelaComputador({super.key});
@@ -44,7 +45,7 @@ class _TelaPrincipal extends ConsumerWidget {
             posicaoInicial: preferencias.posicaoSeparador ?? 0.4,
             aoSoltar: preferencias.salvarPosicaoSeparador,
             esquerda: const ArvorePastas(),
-            direita: const _PainelPlayer(),
+            direita: const PainelPlayer(),
           ),
         ),
       ],
@@ -93,33 +94,6 @@ class _BarraSuperior extends ConsumerWidget {
                 : null,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Lugar do player e da fila, que chegam na Fase 2.
-class _PainelPlayer extends StatelessWidget {
-  const _PainelPlayer();
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    return ColoredBox(
-      color: cores.surfaceContainerLow,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.music_note, size: 72, color: cores.outline),
-            const SizedBox(height: 12),
-            Text(
-              'Nenhuma música tocando',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, color: cores.onSurfaceVariant),
-            ),
-          ],
-        ),
       ),
     );
   }
