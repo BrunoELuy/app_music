@@ -15,6 +15,10 @@ void main() {
     ]);
   });
 
+  test('zeros à esquerda não mudam o valor', () {
+    expect(ordenar(['010', '9', '002', '000']), ['000', '002', '9', '010']);
+  });
+
   test('aguenta sequências enormes de dígitos', () {
     final grande = '9' * 60;
     expect(ordenar(['1$grande', grande]), [grande, '1$grande']);

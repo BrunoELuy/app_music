@@ -6,6 +6,7 @@ class ChaveNatural implements Comparable<ChaveNatural> {
   final List<_Parte> _partes;
 
   static final _numeroOuTexto = RegExp(r'[0-9]+|[^0-9]+');
+  static final _zerosAEsquerda = RegExp(r'^0+(?=[0-9])');
 
   static List<_Parte> _separar(String nome) => [
     for (final trecho in _numeroOuTexto.allMatches(nome)) _Parte(trecho[0]!),
@@ -27,7 +28,9 @@ class ChaveNatural implements Comparable<ChaveNatural> {
 class _Parte implements Comparable<_Parte> {
   _Parte(String trecho)
     : numero = _ehDigito(trecho.codeUnitAt(0)),
-      texto = trecho;
+      texto = _ehDigito(trecho.codeUnitAt(0))
+          ? trecho.replaceFirst(ChaveNatural._zerosAEsquerda, '')
+          : trecho;
 
   final bool numero;
   final String texto;
