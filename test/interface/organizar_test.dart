@@ -329,6 +329,42 @@ void main() {
       expect(organizador.pedidos, [('/m/Rock/1.mp3', '/m/1.mp3')]);
     });
 
+    testWidgets('parar em cima de uma pasta fechada a abre', (tester) async {
+      await abrir(tester);
+      final mouse = await arrastarAte(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Rock')),
+      );
+      expect(naArvore('Ao vivo'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump();
+      expect(naArvore('Ao vivo'), findsOneWidget);
+
+      await mouse.moveTo(tester.getCenter(naArvore('Ao vivo')));
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(organizador.pedidos, [
+        ('/m/solta.mp3', '/m/Rock/Ao vivo/solta.mp3'),
+      ]);
+    });
+
+    testWidgets('passar por cima sem parar não abre', (tester) async {
+      await abrir(tester);
+      final mouse = await arrastarAte(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Rock')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await mouse.moveTo(tester.getCenter(naArvore('Samba')));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(naArvore('Ao vivo'), findsNothing);
+      await mouse.up();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('pasta não entra nela mesma nem numa subpasta sua', (
       tester,
     ) async {

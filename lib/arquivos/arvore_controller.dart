@@ -99,6 +99,13 @@ class ArvoreController extends Notifier<EstadoArvore> {
     if (await _ler([caminho])) _emitir();
   }
 
+  /// Abre sem mudar a seleção e sem fechar, se já estiver aberta.
+  Future<void> abrirPasta(String caminho) async {
+    if (!_abertas.add(caminho)) return;
+    _emitir();
+    if (await _ler([caminho])) _emitir();
+  }
+
   void selecionar(String caminho) {
     _selecionado = caminho;
     _emitir();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -41,8 +42,11 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   /// Caminho do item que está sendo renomeado.
   String? _renomeando;
 
-  /// Pasta onde cairia o item que está sendo arrastado.
+  // Arrastar: pasta onde o item cairia e a pasta fechada que vai se abrir se o
+  // mouse parar em cima dela.
   String? _destino;
+  String? _pastaParada;
+  Timer? _abrirParada;
 
   @override
   void initState() {
@@ -53,6 +57,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_aoTeclar);
+    _abrirParada?.cancel();
     _rolagem.dispose();
     super.dispose();
   }
@@ -145,6 +150,13 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     if ((serve ? pasta : null) != _destino) {
       setState(() => _destino = serve ? pasta : null);
     }
+
+    final linha = indice >= 0 && indice < linhas.length ? linhas[indice] : null;
+    _abrirSeParar(
+      linha is LinhaItem && linha.item.ehPasta && !linha.aberta && serve
+          ? pasta
+          : null,
+    );
   }
 
   /// A pasta que recebe o que for solto na linha [indice]: ela mesma, se for
@@ -167,7 +179,19 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     return raiz;
   }
 
+  void _abrirSeParar(String? pasta) {
+    if (pasta == _pastaParada) return;
+    _pastaParada = pasta;
+    _abrirParada?.cancel();
+    if (pasta == null) return;
+    _abrirParada = Timer(
+      const Duration(milliseconds: 700),
+      () => ref.read(arvoreProvider.notifier).abrirPasta(pasta),
+    );
+  }
+
   void _soltarArraste() {
+    _abrirSeParar(null);
     if (mounted && _destino != null) setState(() => _destino = null);
   }
 
