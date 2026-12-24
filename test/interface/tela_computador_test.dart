@@ -1,6 +1,7 @@
 import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/computador/painel_dividido.dart';
+import 'package:app_music/interface/dica.dart';
 import 'package:app_music/interface/fila.dart';
 import 'package:app_music/interface/seletor_pasta.dart';
 import 'package:app_music/interface/tela_cheia.dart';
@@ -185,6 +186,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder comDica(String texto) =>
+      find.byWidgetPredicate((w) => w is Dica && w.texto == texto);
+
   Finder naFila(String nome) =>
       find.descendant(of: find.byType(Fila), matching: find.text(nome));
 
@@ -242,6 +246,16 @@ void main() {
     expect(find.text('solta.mp3'), findsOneWidget);
   });
 
+  testWidgets('os botões das linhas dizem o que fazem', (tester) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    final mouse = await pararMouseEm(tester, comDica('Mais opções').first);
+    expect(find.text('Mais opções'), findsOneWidget);
+    await mouse.moveTo(const Offset(1000, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Mais opções'), findsNothing);
+  });
+
   testWidgets('menus da árvore: pasta inteira e tocar a seguir', (
     tester,
   ) async {
@@ -255,7 +269,7 @@ void main() {
     expect(find.text('2 músicas adicionadas à fila.'), findsOneWidget);
     expect(motor.tocando, isFalse);
 
-    await tester.tap(find.byTooltip('Mais opções').at(1));
+    await tester.tap(comDica('Mais opções').at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tocar a seguir'));
     await tester.pumpAndSettle();
@@ -285,7 +299,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(preferencias.fila, ['/m/b.mp3', '/m/c.mp3', '/m/a.mp3']);
 
-    await tester.tap(find.byTooltip('Remover da fila').first);
+    await tester.tap(comDica('Remover da fila').first);
     await tester.pumpAndSettle();
     expect(preferencias.fila, ['/m/c.mp3', '/m/a.mp3']);
     expect(motor.tocando, isFalse, reason: 'arrastar não é clicar');

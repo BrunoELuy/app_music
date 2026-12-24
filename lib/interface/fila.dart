@@ -279,16 +279,18 @@ class _LinhaDaFila extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Remover da fila',
-                  iconSize: 22,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 36,
+                Dica(
+                  texto: 'Remover da fila',
+                  child: IconButton(
+                    iconSize: 22,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 36,
+                      height: 36,
+                    ),
+                    icon: const Icon(Icons.close),
+                    onPressed: aoRemover,
                   ),
-                  icon: const Icon(Icons.close),
-                  onPressed: aoRemover,
                 ),
                 BotaoMenu(opcoes: opcoes),
               ],
