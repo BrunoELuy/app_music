@@ -1,0 +1,33 @@
+import 'item_arquivo.dart';
+
+enum SituacaoRaiz {
+  /// Nenhuma pasta foi escolhida ainda.
+  nenhuma,
+  carregando,
+  pronta,
+}
+
+/// Uma linha visível da árvore. A árvore é entregue já achatada, para a lista
+/// montar na tela só as linhas que aparecem.
+sealed class LinhaArvore {
+  const LinhaArvore(this.profundidade);
+  final int profundidade;
+}
+
+class LinhaItem extends LinhaArvore {
+  const LinhaItem(this.item, super.profundidade);
+
+  final ItemArquivo item;
+}
+
+class EstadoArvore {
+  const EstadoArvore({
+    this.situacao = SituacaoRaiz.nenhuma,
+    this.raiz,
+    this.linhas = const [],
+  });
+
+  final SituacaoRaiz situacao;
+  final String? raiz;
+  final List<LinhaArvore> linhas;
+}
