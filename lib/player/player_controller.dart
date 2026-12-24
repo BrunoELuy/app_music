@@ -38,7 +38,11 @@ class PlayerController extends Notifier<EstadoPlayer> {
     final fim = _motor.terminou.listen((_) => _aoTerminar());
     ref.onDispose(fim.cancel);
 
-    return const EstadoPlayer();
+    final preferencias = ref.read(preferenciasProvider);
+    final volume = (preferencias.volume ?? 100).clamp(0.0, 100.0);
+    _motor.definirVolume(volume);
+
+    return EstadoPlayer(volume: volume);
   }
 
   // Fila
@@ -173,11 +177,16 @@ class PlayerController extends Notifier<EstadoPlayer> {
     await _motor.irPara(posicao);
   }
 
-  /// Muda o volume na hora.
+  /// Muda o volume na hora. Quem chama grava com [gravarVolume] no fim do
+  /// movimento.
   void definirVolume(double volume) {
     state = state.copyWith(volume: volume.clamp(0.0, 100.0), mudo: false);
     _motor.definirVolume(state.volume);
   }
+
+  void gravarVolume() => _semFalhar(
+    () => ref.read(preferenciasProvider).salvarVolume(state.volume),
+  );
 
   void alternarMudo() {
     state = state.copyWith(mudo: !state.mudo);
