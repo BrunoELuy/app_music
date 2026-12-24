@@ -1,5 +1,8 @@
+import 'dart:ui';
+
 import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/interface/aplicativo.dart';
+import 'package:app_music/interface/computador/painel_dividido.dart';
 import 'package:app_music/interface/seletor_pasta.dart';
 import 'package:app_music/preferencias/preferencias.dart';
 import 'package:flutter/material.dart';
@@ -43,8 +46,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  double esquerdaDoSeparador(WidgetTester tester) =>
+      tester.getTopLeft(find.byKey(const Key('separador'))).dx;
+
   testWidgets('primeira vez: botão grande leva à árvore', (tester) async {
     await abrir(tester);
+    expect(find.byType(PainelDividido), findsNothing);
 
     await tester.tap(find.text('Selecionar pasta'));
     await tester.pumpAndSettle();
@@ -78,6 +85,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('clipe.mp4'), findsNothing);
     expect(find.byIcon(Icons.add), findsOneWidget);
+  });
+
+  testWidgets('separador arrasta', (tester) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester);
+    final antes = esquerdaDoSeparador(tester);
+
+    // Mouse de verdade manda muitos movimentos pequenos.
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('separador'))),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 30; i++) {
+      await mouse.moveBy(const Offset(5, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await mouse.up();
+    await tester.pumpAndSettle();
+    final depois = esquerdaDoSeparador(tester);
+    expect(depois, closeTo(antes + 150, 5));
   });
 
   testWidgets('milhares de arquivos: monta só as linhas visíveis', (
