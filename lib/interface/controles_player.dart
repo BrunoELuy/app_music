@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../player/player_controller.dart';
 import 'textos.dart';
 
-/// Barra de progresso.
+/// Barra de progresso e botões.
 class ControlesPlayer extends StatelessWidget {
   const ControlesPlayer({super.key});
 
@@ -14,7 +14,10 @@ class ControlesPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [const _BarraProgresso()],
+      children: [
+        const _BarraProgresso(),
+        const FittedBox(fit: BoxFit.scaleDown, child: _Botoes()),
+      ],
     );
   }
 }
@@ -73,6 +76,50 @@ class _BarraProgressoState extends ConsumerState<_BarraProgresso> {
           ],
         );
       },
+    );
+  }
+}
+
+class _Botoes extends ConsumerWidget {
+  const _Botoes();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final player = ref.read(playerProvider.notifier);
+    final (temFaixa, temProxima, temFila, tocando) = ref.watch(
+      playerProvider.select(
+        (e) =>
+            (e.atual != null, e.proxima != null, e.fila.isNotEmpty, e.tocando),
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Reiniciar a música',
+          iconSize: 28,
+          icon: const Icon(Icons.replay),
+          onPressed: temFaixa ? player.reiniciar : null,
+        ),
+        IconButton(
+          tooltip: 'Anterior',
+          iconSize: 36,
+          icon: const Icon(Icons.skip_previous),
+          onPressed: temFaixa ? player.anterior : null,
+        ),
+        IconButton.filled(
+          tooltip: tocando ? 'Pausar' : 'Tocar',
+          iconSize: 40,
+          icon: Icon(tocando ? Icons.pause : Icons.play_arrow),
+          onPressed: temFila ? player.alternar : null,
+        ),
+        IconButton(
+          tooltip: 'Próxima',
+          iconSize: 36,
+          icon: const Icon(Icons.skip_next),
+          onPressed: temProxima ? player.proxima : null,
+        ),
+      ],
     );
   }
 }
