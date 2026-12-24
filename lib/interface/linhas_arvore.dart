@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
+import '../arquivos/nomes.dart';
 import 'aparecer_depois.dart';
 import 'dica.dart';
 import 'menu.dart';
@@ -14,6 +16,7 @@ class LinhaDeItem extends StatelessWidget {
     required this.selecionada,
     required this.aoClicar,
     required this.opcoes,
+    this.edicao,
   });
 
   final LinhaItem linha;
@@ -21,6 +24,9 @@ class LinhaDeItem extends StatelessWidget {
   final bool selecionada;
   final VoidCallback aoClicar;
   final List<OpcaoMenu> Function() opcoes;
+
+  /// Campo que fica no lugar do nome enquanto a pessoa renomeia.
+  final Widget? edicao;
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +46,10 @@ class LinhaDeItem extends StatelessWidget {
       child: Ink(
         color: selecionada ? cores.secondaryContainer : null,
         child: InkWell(
-          onTap: aoClicar,
-          onSecondaryTapUp: (toque) =>
-              abrirMenu(context, toque.globalPosition, opcoes()),
+          onTap: edicao == null ? aoClicar : null,
+          onSecondaryTapUp: edicao == null
+              ? (toque) => abrirMenu(context, toque.globalPosition, opcoes())
+              : null,
           child: Padding(
             padding: EdgeInsets.only(left: recuo + 4, right: 4),
             child: Row(
@@ -56,16 +63,18 @@ class LinhaDeItem extends StatelessWidget {
                 Icon(icone, size: 24, color: corIcone),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Dica(
-                    texto: item.nome,
-                    soSeCortado: true,
-                    child: Text(
-                      item.nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
+                  child:
+                      edicao ??
+                      Dica(
+                        texto: item.nome,
+                        soSeCortado: true,
+                        child: Text(
+                          item.nome,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ),
                 ),
                 if (linha.lendo)
                   const AparecerDepois(
@@ -74,7 +83,7 @@ class LinhaDeItem extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
-                BotaoMenu(opcoes: opcoes),
+                if (edicao == null) BotaoMenu(opcoes: opcoes),
               ],
             ),
           ),
@@ -146,4 +155,76 @@ class LinhasGuia extends CustomPainter {
   @override
   bool shouldRepaint(LinhasGuia antiga) =>
       niveis != antiga.niveis || recuo != antiga.recuo || cor != antiga.cor;
+}
+
+/// Edita o nome na própria linha. A extensão aparece ao lado, sem poder mudar.
+class CampoNome extends StatefulWidget {
+  const CampoNome({
+    super.key,
+    required this.item,
+    required this.aoConfirmar,
+    required this.aoCancelar,
+  });
+
+  final ItemArquivo item;
+
+  /// Recebe o nome sem a extensão. Se devolver false, a edição continua.
+  final bool Function(String nome) aoConfirmar;
+  final VoidCallback aoCancelar;
+
+  @override
+  State<CampoNome> createState() => _CampoNomeState();
+}
+
+class _CampoNomeState extends State<CampoNome> {
+  late final (String, String) _partes = separarExtensao(
+    widget.item.nome,
+    ehPasta: widget.item.ehPasta,
+  );
+  late final _texto = TextEditingController(text: _partes.$1)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: _partes.$1.length);
+  final _foco = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Depois do quadro, porque o menu que fechou devolve o foco a outro lugar.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _foco.requestFocus());
+  }
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  void _confirmar() {
+    if (!widget.aoConfirmar(_texto.text)) _foco.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): widget.aoCancelar,
+      },
+      child: TextField(
+        controller: _texto,
+        focusNode: _foco,
+        onEditingComplete: _confirmar,
+        onTapOutside: (_) => widget.aoCancelar(),
+        style: const TextStyle(fontSize: 16),
+        decoration: InputDecoration(
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 6,
+          ),
+          border: const OutlineInputBorder(),
+          suffixText: _partes.$2,
+        ),
+      ),
+    );
+  }
 }

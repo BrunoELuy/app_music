@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 
 import '../arquivos/leitor_pastas.dart';
+import '../arquivos/nomes.dart';
 import '../arquivos/organizador.dart';
 
 String textoFalhaNaLinha(MotivoFalha motivo) => switch (motivo) {
@@ -37,6 +38,18 @@ String textoAdicionadas(int quantas, {required bool houveFalha}) {
       ? '$inicio. Uma parte da pasta não pôde ser aberta.'
       : '$inicio.';
 }
+
+String textoProblemaNome(ProblemaNome problema) => switch (problema) {
+  ProblemaNome.vazio => 'Escreva um nome.',
+  ProblemaNome.caractere =>
+    r'O nome não pode ter nenhum destes sinais: \ / : * ? " < > |',
+  ProblemaNome.pontoOuEspacoNoFim =>
+    'O nome não pode terminar com ponto nem com espaço.',
+  ProblemaNome.comecaComPonto => 'O nome não pode começar com ponto.',
+  ProblemaNome.reservado =>
+    'O Windows não aceita esse nome. Escreva outro, ou acrescente uma palavra.',
+  ProblemaNome.longo => 'O nome é comprido demais. Escreva um mais curto.',
+};
 
 /// Explica o que houve depois que [de] passou a ser [para].
 String textoMudou(String de, String para, {required bool sobrou}) {

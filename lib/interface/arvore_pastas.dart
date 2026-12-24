@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
+import '../arquivos/nomes.dart';
 import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
 import 'avisos.dart';
 import 'linhas_arvore.dart';
 import 'menu.dart';
+import 'organizar.dart';
 import 'textos.dart';
 
 const _alturaLinha = 40.0;
@@ -30,6 +32,9 @@ class ArvorePastas extends ConsumerStatefulWidget {
 
 class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   final _rolagem = ScrollController();
+
+  /// Caminho do item que está sendo renomeado.
+  String? _renomeando;
 
   @override
   void dispose() {
@@ -64,6 +69,35 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     });
   }
 
+  // Renomear
+
+  void _comecarARenomear(ItemArquivo item) {
+    ref.read(arvoreProvider.notifier).selecionar(item.caminho);
+    setState(() => _renomeando = item.caminho);
+    _rolarAte(Destaque(item.caminho));
+  }
+
+  void _pararDeRenomear() => setState(() => _renomeando = null);
+
+  bool _confirmarNome(ItemArquivo item, String nome) {
+    final (antes, extensao) = separarExtensao(item.nome, ehPasta: item.ehPasta);
+    if (nome != antes) {
+      final problema = problemaNoNome(nome, extensao: extensao);
+      if (problema != null) {
+        mostrarAviso(
+          ScaffoldMessenger.of(context),
+          textoProblemaNome(problema),
+        );
+        return false;
+      }
+      renomearItem(context, ref, item, '$nome$extensao');
+    }
+    _pararDeRenomear();
+    return true;
+  }
+
+  // Menus e cliques
+
   void _clicar(ItemArquivo item) {
     final arvore = ref.read(arvoreProvider.notifier);
     if (item.ehPasta) {
@@ -89,6 +123,13 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
 
   List<OpcaoMenu> _opcoes(ItemArquivo item) {
     final player = ref.read(playerProvider.notifier);
+    final mudar = [
+      OpcaoMenu(
+        Icons.drive_file_rename_outline,
+        'Renomear',
+        () => _comecarARenomear(item),
+      ),
+    ];
     if (item.ehPasta) {
       return [
         OpcaoMenu(
@@ -96,6 +137,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           'Adicionar tudo à fila',
           () => _adicionarPasta(item),
         ),
+        ...mudar,
       ];
     }
     return [
@@ -110,6 +152,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
         'Adicionar à fila',
         () => player.adicionar([item]),
       ),
+      ...mudar,
     ];
   }
 
@@ -187,6 +230,13 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           selecionada: item.caminho == selecionado,
           aoClicar: () => _clicar(item),
           opcoes: () => _opcoes(item),
+          edicao: item.caminho == _renomeando
+              ? CampoNome(
+                  item: item,
+                  aoConfirmar: (nome) => _confirmarNome(item, nome),
+                  aoCancelar: _pararDeRenomear,
+                )
+              : null,
         ),
         LinhaPastaVazia() => LinhaDeAviso(
           texto: 'Nenhuma música aqui',
