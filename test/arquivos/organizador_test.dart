@@ -195,11 +195,34 @@ void main() {
   const organizador = OrganizadorDisco();
 
   group('renomear', () {
+    test('só maiúsculas e minúsculas, em arquivo e pasta', () async {
+      arquivo('rock/faixa.mp3', 'som');
+      expect(
+        await organizador.mudar(em('rock/faixa.mp3'), em('rock/FAIXA.mp3')),
+        isA<Mudou>(),
+      );
+      expect(await organizador.mudar(em('rock'), em('Rock')), isA<Mudou>());
+      expect(tudo(), ['Rock/', 'Rock/FAIXA.mp3']);
+      expect(ler('Rock/FAIXA.mp3'), 'som');
+    });
+
     test('para o mesmo nome não faz nada', () async {
       arquivo('a.mp3');
       expect(await organizador.mudar(em('a.mp3'), em('a.mp3')), isA<Mudou>());
       expect(tudo(), ['a.mp3']);
     });
+
+    test(
+      'nome que só difere nas maiúsculas de outro item é conflito',
+      () async {
+        arquivo('a.mp3', '1');
+        arquivo('b.mp3', '2');
+        final r = await organizador.mudar(em('a.mp3'), em('B.mp3'));
+        expect(r, isA<Conflito>());
+        expect(ler('b.mp3'), '2');
+      },
+      skip: !Platform.isWindows,
+    );
   });
 
   group('no Windows', () {

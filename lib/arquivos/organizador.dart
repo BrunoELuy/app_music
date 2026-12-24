@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:path/path.dart' as p;
 
@@ -78,7 +79,10 @@ ResultadoMudanca _mudar(String de, String para) {
     final resposta = _renomear(de, para);
     return switch (resposta) {
       _Resposta.ok => Mudou(para),
-      _Resposta.jaExiste => Conflito(_caminhoLivre(para, ehPasta: ehPasta)),
+      _Resposta.jaExiste =>
+        _ehOMesmoItem(de, para)
+            ? _mudarMaiusculas(de, para)
+            : Conflito(_caminhoLivre(para, ehPasta: ehPasta)),
       _ => NaoMudou(_motivo(resposta)),
     };
   } on FileSystemException catch (erro) {
@@ -105,6 +109,37 @@ String _caminhoLivre(String para, {required bool ehPasta}) {
   return nomesParecidos(p.basename(para), ehPasta: ehPasta)
       .map((nome) => p.join(pasta, nome))
       .firstWhere((caminho) => !_existe(caminho));
+}
+
+// Só maiúsculas e minúsculas
+
+/// Em sistemas que não diferenciam maiúsculas, "a.mp3" e "A.mp3" são o mesmo
+/// arquivo, e o destino parece já existir.
+bool _ehOMesmoItem(String de, String para) =>
+    de.toLowerCase() == para.toLowerCase() &&
+    FileSystemEntity.identicalSync(
+      caminhoDoSistema(de),
+      caminhoDoSistema(para),
+    );
+
+/// Passa por um nome provisório, já que ir direto é recusado ou ignorado.
+ResultadoMudanca _mudarMaiusculas(String de, String para) {
+  final provisorio = _nomeProvisorio(p.dirname(para));
+  final ida = _renomear(de, provisorio);
+  if (ida != _Resposta.ok) return NaoMudou(_motivo(ida));
+  final volta = _renomear(provisorio, para);
+  if (volta == _Resposta.ok) return Mudou(para);
+  _renomear(provisorio, de);
+  return NaoMudou(_motivo(volta));
+}
+
+String _nomeProvisorio(String pasta) {
+  final acaso = Random.secure();
+  final partes = [
+    for (var i = 0; i < 4; i++)
+      acaso.nextInt(1 << 32).toRadixString(16).padLeft(8, '0'),
+  ];
+  return p.join(pasta, '.app_music_${partes.join()}');
 }
 
 // Sistema
