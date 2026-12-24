@@ -22,6 +22,8 @@ class MotorMediaKit implements Motor {
         if (completou && !_abrindo) _avisarFim();
       }),
     ];
+    // O media_kit vem com a capa das músicas desligada.
+    _emOrdem(() => _nativo.setProperty('audio-display', 'embedded-first'));
   }
 
   late final Player _player;
@@ -99,6 +101,7 @@ class MotorMediaKit implements Motor {
         final capa = await _nativo.getProperty('current-tracks/video/albumart');
         if (vez != _abertura) return false;
         _imagem.value = switch (capa) {
+          'yes' => TipoImagem.capa,
           'no' => TipoImagem.video,
           _ => TipoImagem.nenhuma,
         };
