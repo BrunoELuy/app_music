@@ -21,6 +21,10 @@ abstract interface class Preferencias {
   /// Posição da faixa atual em [fila].
   int? get faixaAtual;
   Future<void> salvarFila(List<String> caminhos, int? faixaAtual);
+
+  /// De 0 a 100.
+  double? get volume;
+  Future<void> salvarVolume(double volume);
 }
 
 class PreferenciasGravadas implements Preferencias {
@@ -30,11 +34,18 @@ class PreferenciasGravadas implements Preferencias {
   static const _chaveSeparador = 'posicao_separador';
   static const _chaveFila = 'fila';
   static const _chaveFaixa = 'faixa_atual';
+  static const _chaveVolume = 'volume';
 
   static Future<Preferencias> carregar() async => PreferenciasGravadas._(
     await SharedPreferencesWithCache.create(
       cacheOptions: const SharedPreferencesWithCacheOptions(
-        allowList: {_chavePasta, _chaveSeparador, _chaveFila, _chaveFaixa},
+        allowList: {
+          _chavePasta,
+          _chaveSeparador,
+          _chaveFila,
+          _chaveFaixa,
+          _chaveVolume,
+        },
       ),
     ),
   );
@@ -73,6 +84,13 @@ class PreferenciasGravadas implements Preferencias {
       await _gravadas.setInt(_chaveFaixa, faixaAtual);
     }
   }
+
+  @override
+  double? get volume => _gravadas.getDouble(_chaveVolume);
+
+  @override
+  Future<void> salvarVolume(double volume) =>
+      _gravadas.setDouble(_chaveVolume, volume);
 }
 
 /// Usada nos testes e quando o arquivo de preferências não pode ser lido: o
@@ -83,6 +101,7 @@ class PreferenciasEmMemoria implements Preferencias {
     this.posicaoSeparador,
     this.fila = const [],
     this.faixaAtual,
+    this.volume,
   });
 
   @override
@@ -109,4 +128,10 @@ class PreferenciasEmMemoria implements Preferencias {
     fila = caminhos;
     this.faixaAtual = faixaAtual;
   }
+
+  @override
+  double? volume;
+
+  @override
+  Future<void> salvarVolume(double volume) async => this.volume = volume;
 }

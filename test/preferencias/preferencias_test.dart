@@ -13,15 +13,18 @@ void main() {
     final p = await PreferenciasGravadas.carregar();
     expect(p.fila, isEmpty);
     expect(p.faixaAtual, isNull);
+    expect(p.volume, isNull);
   });
 
-  test('fila e faixa voltam na próxima abertura', () async {
+  test('fila, faixa e volume voltam na próxima abertura', () async {
     final antes = await PreferenciasGravadas.carregar();
     await antes.salvarFila(['/m/Não é.mp3', '/m/b.mp4'], 1);
+    await antes.salvarVolume(35);
 
     final depois = await PreferenciasGravadas.carregar();
     expect(depois.fila, ['/m/Não é.mp3', '/m/b.mp4']);
     expect(depois.faixaAtual, 1);
+    expect(depois.volume, 35);
   });
 
   test('fila sem faixa atual esquece a anterior', () async {
