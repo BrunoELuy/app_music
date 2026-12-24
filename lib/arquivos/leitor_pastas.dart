@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
@@ -30,10 +31,11 @@ abstract interface class LeitorPastas {
 class LeitorPastasDisco implements LeitorPastas {
   const LeitorPastasDisco();
 
+  /// Lê e ordena fora da thread da interface, para a tela não travar em pastas
+  /// com milhares de arquivos.
   @override
-  Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos) async => {
-    for (final c in caminhos) c: _lerPasta(c),
-  };
+  Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos) =>
+      Isolate.run(() => {for (final c in caminhos) c: _lerPasta(c)});
 }
 
 const _pastasDoSistema = {r'$recycle.bin', 'system volume information'};
