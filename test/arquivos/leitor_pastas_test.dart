@@ -1,0 +1,39 @@
+import 'dart:io';
+
+import 'package:app_music/arquivos/item_arquivo.dart';
+import 'package:app_music/arquivos/leitor_pastas.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+void main() {
+  late Directory raiz;
+  const leitor = LeitorPastasDisco();
+
+  setUp(() => raiz = Directory.systemTemp.createTempSync('app_music_teste_'));
+  tearDown(() => raiz.deleteSync(recursive: true));
+
+  void arquivo(String nome) => File(p.join(raiz.path, nome)).createSync();
+  void pasta(String nome) => Directory(p.join(raiz.path, nome)).createSync();
+
+  Future<List<ItemArquivo>> ler(String caminho) async =>
+      ((await leitor.ler([caminho]))[caminho]! as PastaLida).itens;
+
+  test('lista só pastas, mp3 e mp4', () async {
+    ['10.mp3', '2.MP3', '3.Mp4', 'capa.jpg', 'semextensao'].forEach(arquivo);
+    ['Rock 10', 'Rock 2', 'album.mp3'].forEach(pasta);
+
+    final itens = await ler(raiz.path);
+
+    expect(
+      itens.map((i) => (i.nome, i.tipo)),
+      unorderedEquals([
+        ('album.mp3', TipoItem.pasta),
+        ('Rock 2', TipoItem.pasta),
+        ('Rock 10', TipoItem.pasta),
+        ('2.MP3', TipoItem.musica),
+        ('3.Mp4', TipoItem.video),
+        ('10.mp3', TipoItem.musica),
+      ]),
+    );
+  });
+}
