@@ -45,6 +45,11 @@ class _BarraSuperior extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final raiz = ref.watch(arvoreProvider.select((e) => e.raiz)) ?? '';
+    final podeAtualizar = ref.watch(
+      arvoreProvider.select(
+        (e) => e.situacao == SituacaoRaiz.pronta && !e.atualizando,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -64,6 +69,15 @@ class _BarraSuperior extends ConsumerWidget {
                 ),
               ),
             ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Atualizar',
+            iconSize: 28,
+            icon: const Icon(Icons.refresh),
+            onPressed: podeAtualizar
+                ? ref.read(arvoreProvider.notifier).atualizar
+                : null,
           ),
         ],
       ),
