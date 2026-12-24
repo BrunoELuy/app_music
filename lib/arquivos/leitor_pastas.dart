@@ -58,14 +58,18 @@ MusicasDaPasta _lerMusicas(String raiz) {
   final musicas = <ItemArquivo>[];
   var houveFalha = false;
 
-  void percorrer(String caminho) {
+  /// [acima] tem o endereço real das pastas que levam até aqui, para um atalho
+  /// que aponta para uma delas não prender a leitura em círculo.
+  void percorrer(String caminho, Set<String> acima) {
+    final real = _enderecoReal(caminho);
+    if (acima.contains(real)) return;
     switch (_lerPasta(caminho)) {
       case FalhaLeitura():
         houveFalha = true;
       case PastaLida(:final itens):
         for (final item in itens) {
           if (item.ehPasta) {
-            percorrer(item.caminho);
+            percorrer(item.caminho, {...acima, real});
           } else {
             musicas.add(item);
           }
@@ -73,8 +77,16 @@ MusicasDaPasta _lerMusicas(String raiz) {
     }
   }
 
-  percorrer(raiz);
+  percorrer(raiz, const {});
   return MusicasDaPasta(musicas, houveFalha: houveFalha);
+}
+
+String _enderecoReal(String caminho) {
+  try {
+    return Directory(caminho).resolveSymbolicLinksSync();
+  } on FileSystemException {
+    return caminho;
+  }
 }
 
 const _pastasDoSistema = {r'$recycle.bin', 'system volume information'};

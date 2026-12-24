@@ -95,6 +95,29 @@ void main() {
     expect(musicas.houveFalha, isFalse);
   });
 
+  test('atalho para a pasta de cima não prende a leitura', () async {
+    pasta('Rock');
+    arquivo(p.join('Rock', 'a.mp3'));
+    final atalho = p.join(raiz.path, 'Rock', 'volta');
+    if (Platform.isWindows) {
+      // Junção: não exige permissão especial, ao contrário de link comum.
+      final feito = Process.runSync('cmd', [
+        '/c',
+        'mklink',
+        '/J',
+        atalho,
+        raiz.path,
+      ]);
+      expect(feito.exitCode, 0);
+      addTearDown(() => Directory(atalho).deleteSync());
+    } else {
+      Link(atalho).createSync(raiz.path);
+    }
+
+    final musicas = await leitor.lerMusicas(raiz.path);
+    expect([for (final m in musicas.itens) m.nome], ['a.mp3']);
+  });
+
   test('ler as músicas de uma pasta que sumiu avisa a falha', () async {
     final musicas = await leitor.lerMusicas(p.join(raiz.path, 'sumiu'));
     expect(musicas.itens, isEmpty);
