@@ -26,18 +26,25 @@ class ArvorePastas extends ConsumerWidget {
         itemCount: linhas.length,
         itemBuilder: (context, i) {
           final linha = linhas[i];
-          return switch (linha) {
-            LinhaItem(:final item) => _LinhaDeItem(
-              key: ValueKey(item.caminho),
-              linha: linha,
-              recuo: recuo * linha.profundidade,
-              selecionada: item.caminho == estado.selecionado,
-              aoClicar: () => item.ehPasta
-                  ? arvore.alternarPasta(item.caminho)
-                  : arvore.selecionar(item.caminho),
+          return CustomPaint(
+            painter: _LinhasGuia(
+              niveis: linha.profundidade,
+              recuo: recuo,
+              cor: Theme.of(context).colorScheme.outlineVariant,
             ),
-            LinhaPastaVazia() || LinhaFalha() => const SizedBox.shrink(),
-          };
+            child: switch (linha) {
+              LinhaItem(:final item) => _LinhaDeItem(
+                key: ValueKey(item.caminho),
+                linha: linha,
+                recuo: recuo * linha.profundidade,
+                selecionada: item.caminho == estado.selecionado,
+                aoClicar: () => item.ehPasta
+                    ? arvore.alternarPasta(item.caminho)
+                    : arvore.selecionar(item.caminho),
+              ),
+              LinhaPastaVazia() || LinhaFalha() => const SizedBox.shrink(),
+            },
+          );
         },
       ),
     );
@@ -107,4 +114,30 @@ class _LinhaDeItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LinhasGuia extends CustomPainter {
+  const _LinhasGuia({
+    required this.niveis,
+    required this.recuo,
+    required this.cor,
+  });
+
+  final int niveis;
+  final double recuo;
+  final Color cor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tinta = Paint()..color = cor;
+    for (var nivel = 0; nivel < niveis; nivel++) {
+      // Alinhada ao centro do + da pasta daquele nível.
+      final x = nivel * recuo + 18;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), tinta);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LinhasGuia antiga) =>
+      niveis != antiga.niveis || recuo != antiga.recuo || cor != antiga.cor;
 }
