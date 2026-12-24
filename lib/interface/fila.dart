@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
+import '../arquivos/arvore_controller.dart';
 import '../arquivos/item_arquivo.dart';
 import '../player/estado_player.dart';
 import '../player/player_controller.dart';
+import 'avisos.dart';
 import 'menu.dart';
 
 const _alturaFaixa = 48.0;
@@ -45,6 +48,34 @@ class _FilaState extends ConsumerState<Fila> {
       if (visivel) return;
       _rolagem.jumpTo(topo.clamp(0.0, posicao.maxScrollExtent));
     });
+  }
+
+  Future<void> _irParaLocal(ItemArquivo item) async {
+    final mensagens = ScaffoldMessenger.of(context);
+    final arvore = ref.read(arvoreProvider.notifier);
+    switch (await arvore.localizar(item.caminho)) {
+      case ResultadoLocalizar.achou || ResultadoLocalizar.cancelado:
+        return;
+      case ResultadoLocalizar.sumiu:
+        mostrarAviso(
+          mensagens,
+          '"${item.nome}" não está mais nessa pasta. '
+          'Ela pode ter mudado de nome ou de lugar.',
+        );
+      case ResultadoLocalizar.outraPasta:
+        final pasta = p.dirname(item.caminho);
+        mostrarAviso(
+          mensagens,
+          'Esta música está em outra pasta: ${p.basename(pasta)}',
+          acao: SnackBarAction(
+            label: 'Abrir essa pasta',
+            onPressed: () async {
+              await arvore.abrirRaiz(pasta);
+              await arvore.localizar(item.caminho);
+            },
+          ),
+        );
+    }
   }
 
   @override
@@ -100,6 +131,11 @@ class _FilaState extends ConsumerState<Fila> {
                         aoClicar: () => player.tocarFaixa(faixa.id),
                         aoRemover: () => player.remover(faixa.id),
                         opcoes: () => [
+                          OpcaoMenu(
+                            Icons.my_location,
+                            'Ir para o local',
+                            () => _irParaLocal(faixa.item),
+                          ),
                           OpcaoMenu(
                             Icons.vertical_align_top,
                             'Mover para o início',

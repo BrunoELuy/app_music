@@ -256,6 +256,40 @@ void main() {
     expect(motor.tocando, isFalse, reason: 'arrastar não é clicar');
   });
 
+  testWidgets('ir para o local abre a pasta e rola até a música', (
+    tester,
+  ) async {
+    leitor.pastas['/m/Rock'] = [for (var i = 0; i < 500; i++) 'Faixa $i.mp3'];
+    preferencias
+      ..ultimaPasta = '/m'
+      ..fila = ['/m/Rock/Faixa 400.mp3']
+      ..faixaAtual = 0;
+    await abrir(tester);
+    expect(find.text('Faixa 400.mp3'), findsNothing);
+
+    await abrirMenuEm(tester, naFila('Faixa 400'));
+    await tester.tap(find.text('Ir para o local'));
+    await tester.pumpAndSettle();
+    expect(find.text('Faixa 400.mp3'), findsOneWidget);
+  });
+
+  testWidgets('ir para o local de música em outra pasta oferece abri-la', (
+    tester,
+  ) async {
+    leitor.pastas['/outra'] = ['longe.mp3'];
+    preferencias
+      ..ultimaPasta = '/m'
+      ..fila = ['/outra/longe.mp3']
+      ..faixaAtual = 0;
+    await abrir(tester);
+    await abrirMenuEm(tester, naFila('longe'));
+    await tester.tap(find.text('Ir para o local'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir essa pasta'));
+    await tester.pumpAndSettle();
+    expect(find.text('longe.mp3'), findsOneWidget);
+  });
+
   testWidgets('arquivo que falhou aparece marcado', (tester) async {
     motor.ruins.add('/m/solta.mp3');
     preferencias.ultimaPasta = '/m';
