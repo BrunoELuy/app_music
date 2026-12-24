@@ -15,3 +15,9 @@ No Windows, os plugins exigem o Modo de Desenvolvedor ligado
 
     flutter analyze
     flutter test
+
+## Organização
+
+- `lib/arquivos`: leitura do disco, ordem e estado da árvore
+- `lib/preferencias`: o que é lembrado entre aberturas
+- `lib/interface`: telas; o que é só do computador fica em `computador`
