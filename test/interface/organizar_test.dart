@@ -98,6 +98,31 @@ void main() {
       tester.getBottomLeft(find.byType(ArvorePastas)) + const Offset(60, -60);
 
   group('renomear', () {
+    testWidgets('F2, escrever e Enter; a extensão fica', (tester) async {
+      await abrir(tester);
+      await tester.tap(naArvore('solta.mp3'));
+      await tester.pumpAndSettle();
+      await tecla(tester, LogicalKeyboardKey.f2);
+
+      final texto = campo(tester).controller!;
+      expect(texto.text, 'solta');
+      expect(texto.selection.textInside(texto.text), 'solta');
+      expect(campo(tester).focusNode!.hasFocus, isTrue);
+      expect(find.text('.mp3'), findsOneWidget);
+
+      await darNome(tester, 'presa');
+      expect(organizador.pedidos, [('/m/solta.mp3', '/m/presa.mp3')]);
+      expect(find.byType(TextField), findsNothing);
+      expect(naArvore('presa.mp3'), findsOneWidget);
+      expect(naArvore('solta.mp3'), findsNothing);
+      expect(
+        find.text('"solta.mp3" agora se chama "presa.mp3".'),
+        findsOneWidget,
+      );
+      expect(preferencias.fila, ['/m/presa.mp3']);
+      expect(motor.tocando, isTrue);
+    });
+
     testWidgets('Esc cancela', (tester) async {
       await abrir(tester);
       await escolherNoMenu(tester, 'solta.mp3', 'Renomear');
@@ -116,6 +141,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
       expect(organizador.pedidos, isEmpty);
+    });
+
+    testWidgets('F2 sem nada selecionado não faz nada', (tester) async {
+      await abrir(tester);
+      await tecla(tester, LogicalKeyboardKey.f2);
+      expect(find.byType(TextField), findsNothing);
     });
 
     testWidgets('mesmo nome fecha a edição sem mexer no disco', (tester) async {

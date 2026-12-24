@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../arquivos/arvore_controller.dart';
@@ -37,7 +38,14 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   String? _renomeando;
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_aoTeclar);
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_aoTeclar);
     _rolagem.dispose();
     super.dispose();
   }
@@ -70,6 +78,23 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   }
 
   // Renomear
+
+  /// O F2 vale na tela toda, não só com o foco na árvore.
+  bool _aoTeclar(KeyEvent tecla) {
+    if (tecla is! KeyDownEvent ||
+        tecla.logicalKey != LogicalKeyboardKey.f2 ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return false;
+    }
+    final estado = ref.read(arvoreProvider);
+    for (final linha in estado.linhas) {
+      if (linha is LinhaItem && linha.item.caminho == estado.selecionado) {
+        _comecarARenomear(linha.item);
+        return true;
+      }
+    }
+    return false;
+  }
 
   void _comecarARenomear(ItemArquivo item) {
     ref.read(arvoreProvider.notifier).selecionar(item.caminho);
