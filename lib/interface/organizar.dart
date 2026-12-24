@@ -61,7 +61,7 @@ Future<void> _mudar(
     final resultado = await organizacao.mudar(item.caminho, para);
     switch (resultado) {
       case Mudou():
-        _avisarMudanca(mensagens, item, resultado);
+        _avisarMudanca(mensagens, organizacao, item, resultado);
         return;
       case NaoMudou(:final motivo):
         mostrarAviso(mensagens, textoNaoMudou(item.nome, motivo));
@@ -77,12 +77,23 @@ Future<void> _mudar(
 
 void _avisarMudanca(
   ScaffoldMessengerState mensagens,
+  Organizacao organizacao,
   ItemArquivo item,
   Mudou mudanca,
 ) {
   mostrarAviso(
     mensagens,
     textoMudou(item.caminho, mudanca.para, sobrou: mudanca.sobrouOriginal),
+    // Com sobras no lugar antigo, voltar daria sempre em conflito.
+    acao: mudanca.sobrouOriginal
+        ? null
+        : SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () async {
+              final volta = await organizacao.mudar(mudanca.para, item.caminho);
+              mostrarAviso(mensagens, textoDesfazer(item.nome, volta));
+            },
+          ),
   );
 }
 

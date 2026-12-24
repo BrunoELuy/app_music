@@ -86,3 +86,10 @@ String textoNaoMudou(String nome, MotivoMudanca motivo) => switch (motivo) {
   MotivoMudanca.outro =>
     'Não foi possível mudar "$nome". Ele continua onde estava.',
 };
+
+String textoDesfazer(String nome, ResultadoMudanca volta) => switch (volta) {
+  Mudou() => 'Desfeito: "$nome" voltou ao que era.',
+  Conflito() =>
+    'Não foi possível desfazer: já existe outro "$nome" no lugar antigo.',
+  NaoMudou(:final motivo) => textoNaoMudou(nome, motivo),
+};

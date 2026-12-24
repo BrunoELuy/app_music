@@ -300,6 +300,73 @@ void main() {
     });
   });
 
+  group('desfazer', () {
+    testWidgets('volta o nome', (tester) async {
+      await abrir(tester);
+      await escolherNoMenu(tester, 'solta.mp3', 'Renomear');
+      await darNome(tester, 'presa');
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(naArvore('solta.mp3'), findsOneWidget);
+      expect(naArvore('presa.mp3'), findsNothing);
+      expect(
+        find.text('Desfeito: "solta.mp3" voltou ao que era.'),
+        findsOneWidget,
+      );
+      expect(find.text('Desfazer'), findsNothing);
+    });
+
+    testWidgets('volta para a pasta de antes, com a fila', (tester) async {
+      preferencias
+        ..fila = ['/m/solta.mp3']
+        ..faixaAtual = 0;
+      await abrir(tester);
+      await arrastarESoltar(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Samba')),
+      );
+      expect(preferencias.fila, ['/m/Samba/solta.mp3']);
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(preferencias.fila, ['/m/solta.mp3']);
+      expect(leitor.pastas['/m'], contains('solta.mp3'));
+    });
+
+    testWidgets('lugar antigo ocupado: explica e não substitui', (
+      tester,
+    ) async {
+      await abrir(tester);
+      await escolherNoMenu(tester, 'solta.mp3', 'Renomear');
+      await darNome(tester, 'presa');
+      leitor.pastas['/m']!.add('solta.mp3');
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('já existe outro "solta.mp3"'),
+        findsOneWidget,
+      );
+      expect(leitor.pastas['/m'], containsAll(['presa.mp3', 'solta.mp3']));
+    });
+
+    testWidgets('sem Desfazer quando sobrou algo no lugar antigo', (
+      tester,
+    ) async {
+      organizador.resposta = const Mudou(
+        '/m/Samba/solta.mp3',
+        sobrouOriginal: true,
+      );
+      await abrir(tester);
+      await arrastarESoltar(
+        tester,
+        'solta.mp3',
+        tester.getCenter(naArvore('Samba')),
+      );
+      expect(find.textContaining('Nada se perdeu'), findsOneWidget);
+      expect(find.text('Desfazer'), findsNothing);
+    });
+  });
+
   group('mover para...', () {
     testWidgets('leva para a pasta escolhida, mesmo fora da principal', (
       tester,
