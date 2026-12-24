@@ -42,9 +42,13 @@ class EstadoArvore {
     this.situacao = SituacaoRaiz.nenhuma,
     this.raiz,
     this.linhas = const [],
+    this.selecionado,
   });
 
   final SituacaoRaiz situacao;
   final String? raiz;
   final List<LinhaArvore> linhas;
+
+  /// Caminho do item selecionado.
+  final String? selecionado;
 }

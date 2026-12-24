@@ -15,6 +15,7 @@ final arvoreProvider = NotifierProvider<ArvoreController, EstadoArvore>(
 class ArvoreController extends Notifier<EstadoArvore> {
   String? _raiz;
   SituacaoRaiz _situacao = SituacaoRaiz.nenhuma;
+  String? _selecionado;
 
   /// Última leitura de cada pasta já aberta, inclusive a raiz.
   final _leituras = <String, ResultadoLeitura>{};
@@ -29,6 +30,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
     _abertas.clear();
     _raiz = caminho;
     _situacao = SituacaoRaiz.carregando;
+    _selecionado = null;
     _emitir();
 
     await _ler([caminho]);
@@ -37,6 +39,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
   }
 
   Future<void> alternarPasta(String caminho) async {
+    _selecionado = caminho;
     if (_abertas.remove(caminho)) {
       _emitir();
       return;
@@ -46,6 +49,11 @@ class ArvoreController extends Notifier<EstadoArvore> {
     // enquanto o disco é conferido.
     _emitir();
     await _ler([caminho]);
+    _emitir();
+  }
+
+  void selecionar(String caminho) {
+    _selecionado = caminho;
     _emitir();
   }
 
@@ -63,6 +71,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
       linhas: [
         if (_situacao == SituacaoRaiz.pronta) ..._linhasDe(leituraRaiz, 0),
       ],
+      selecionado: _selecionado,
     );
   }
 
