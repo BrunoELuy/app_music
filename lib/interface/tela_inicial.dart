@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
 import '../player/player_controller.dart';
+import 'celular/tela_celular.dart';
 import 'computador/tela_computador.dart';
 import 'recado.dart';
 import 'seletor_pasta.dart';
 
-/// Escolhe o que mostrar: um recado ou as músicas.
+/// Abaixo desta largura, a janela do computador usa o layout de celular.
+const _larguraDeComputador = 700.0;
+
+/// Escolhe o que mostrar: um recado, o layout de computador ou o de celular.
 class TelaInicial extends ConsumerWidget {
   const TelaInicial({super.key});
 
@@ -32,7 +36,10 @@ class TelaInicial extends ConsumerWidget {
       ),
       SituacaoRaiz.indisponivel ||
       SituacaoRaiz.carregando ||
-      SituacaoRaiz.pronta => const TelaComputador(),
+      SituacaoRaiz.pronta =>
+        MediaQuery.sizeOf(context).width < _larguraDeComputador
+            ? const TelaCelular()
+            : const TelaComputador(),
     };
   }
 }

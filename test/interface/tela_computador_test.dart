@@ -412,4 +412,35 @@ void main() {
     await abrir(tester, janela: const Size(480, 260));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('janela estreita usa as duas telas do celular, com o mouse', (
+    tester,
+  ) async {
+    preferencias.ultimaPasta = '/m';
+    await abrir(tester, janela: const Size(500, 700));
+    expect(find.byType(PainelDividido), findsNothing);
+    expect(find.text('Selecionar pasta'), findsOneWidget);
+
+    await tester.tap(
+      find.text('solta.mp3'),
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tocar agora'));
+    await tester.pumpAndSettle();
+    expect(motor.arquivo, '/m/solta.mp3');
+
+    await tester.tap(find.text('Tocando'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fila (1)'), findsOneWidget);
+    // Só no celular o volume é o do aparelho.
+    expect(find.byType(Slider), findsNWidgets(2));
+
+    // Alargar a janela junta as duas telas, sem parar a música.
+    tester.view.physicalSize = const Size(1200, 700);
+    await tester.pumpAndSettle();
+    expect(find.byType(PainelDividido), findsOneWidget);
+    expect(motor.tocando, isTrue);
+  });
 }
