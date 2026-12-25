@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'tela_inicial.dart';
@@ -16,7 +17,21 @@ class Aplicativo extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: _tema(Brightness.light),
       darkTheme: _tema(Brightness.dark),
+      builder: _comBarrasDoSistema,
       home: const TelaInicial(),
+    );
+  }
+
+  /// No celular, a hora e os botões do sistema ficam sobre a cor da tela.
+  Widget _comBarrasDoSistema(BuildContext context, Widget? tela) {
+    final escuro = Theme.of(context).brightness == Brightness.dark;
+    return AnnotatedRegion(
+      value: (escuro ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+          ),
+      child: tela!,
     );
   }
 
