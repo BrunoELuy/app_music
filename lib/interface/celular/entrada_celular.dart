@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../arquivos/acesso_controller.dart';
 import '../../player/player_controller.dart';
+import '../../player/segundo_plano.dart';
 import '../aparecer_depois.dart';
 import '../recado.dart';
 import 'tela_celular.dart';
@@ -54,7 +55,10 @@ class _EntradaCelularState extends ConsumerState<EntradaCelular> {
   @override
   Widget build(BuildContext context) {
     final acesso = ref.watch(acessoProvider);
-    if (acesso == Acesso.liberado) return const TelaCelular();
+    if (acesso == Acesso.liberado) {
+      ref.read(segundoPlanoProvider).ligar();
+      return const TelaCelular();
+    }
     return Scaffold(
       body: SafeArea(
         child: acesso == Acesso.verificando
