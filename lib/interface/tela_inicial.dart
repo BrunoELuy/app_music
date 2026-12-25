@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../arquivos/aparelho.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
 import '../player/player_controller.dart';
+import 'celular/entrada_celular.dart';
 import 'celular/tela_celular.dart';
 import 'computador/tela_computador.dart';
 import 'recado.dart';
@@ -18,6 +20,8 @@ class TelaInicial extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(aparelhoProvider) != null) return const EntradaCelular();
+
     final situacao = ref.watch(arvoreProvider.select((e) => e.situacao));
     final temFila = ref.watch(playerProvider.select((e) => e.fila.isNotEmpty));
     return switch (situacao) {

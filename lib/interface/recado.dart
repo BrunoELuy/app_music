@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../arquivos/aparelho.dart';
 import '../arquivos/arvore_controller.dart';
 import 'seletor_pasta.dart';
 import 'textos.dart';
@@ -81,7 +82,11 @@ class PastaIndisponivel extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
           ),
         ),
-        const BotaoSelecionarPasta(texto: 'Escolher outra pasta', grande: true),
+        if (ref.watch(aparelhoProvider) == null)
+          const BotaoSelecionarPasta(
+            texto: 'Escolher outra pasta',
+            grande: true,
+          ),
       ],
     );
   }

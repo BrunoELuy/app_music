@@ -1,0 +1,120 @@
+import 'package:app_music/arquivos/aparelho.dart';
+import 'package:app_music/arquivos/arvore_controller.dart';
+import 'package:app_music/interface/aplicativo.dart';
+import 'package:app_music/interface/arvore_pastas.dart';
+import 'package:app_music/interface/celular/mini_player.dart';
+import 'package:app_music/interface/visor.dart';
+import 'package:app_music/player/player_controller.dart';
+import 'package:app_music/preferencias/preferencias.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../aparelho_falso.dart';
+import '../leitor_falso.dart';
+import '../player/motor_falso.dart';
+
+void main() {
+  const celular = PastaDeMusica('/cel', noCartao: false);
+  late AparelhoFalso aparelho;
+  late LeitorFalso leitor;
+  late MotorFalso motor;
+  late PreferenciasEmMemoria preferencias;
+
+  setUp(() {
+    aparelho = AparelhoFalso(pastas: [celular]);
+    leitor = LeitorFalso({
+      '/cel': ['Rock/', 'Samba/', 'solta.mp3'],
+      '/cel/Rock': ['1.mp3', 'clipe.mp4'],
+      '/cel/Samba': ['roda.mp3'],
+      '/sd': ['Forro/'],
+      '/sd/Forro': ['xote.mp3'],
+    });
+    motor = MotorFalso();
+    preferencias = PreferenciasEmMemoria();
+  });
+
+  Future<void> abrir(
+    WidgetTester tester, {
+    Size tela = const Size(400, 850),
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = tela;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          aparelhoProvider.overrideWithValue(aparelho),
+          preferenciasProvider.overrideWithValue(preferencias),
+          leitorPastasProvider.overrideWithValue(leitor),
+          motorProvider.overrideWithValue(motor),
+          imagemProvider.overrideWithValue(
+            ({required video}) => const SizedBox.expand(),
+          ),
+        ],
+        child: const Aplicativo(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Finder naArvore(String nome) =>
+      find.descendant(of: find.byType(ArvorePastas), matching: find.text(nome));
+
+  Finder noMini(Finder oque) =>
+      find.descendant(of: find.byType(MiniPlayer), matching: oque);
+
+  Future<void> tocarEm(WidgetTester tester, Finder oque) async {
+    await tester.tap(oque);
+    await tester.pumpAndSettle();
+  }
+
+  bool emPastas(WidgetTester tester) =>
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex ==
+      0;
+
+  testWidgets('explica a permissão antes de pedir e deixa tentar de novo', (
+    tester,
+  ) async {
+    aparelho.liberado = false;
+    await abrir(tester);
+    expect(find.text('Permita o acesso às suas músicas'), findsOneWidget);
+    expect(aparelho.pedidos, 0);
+
+    await tocarEm(tester, find.text('Permitir acesso'));
+    expect(aparelho.pedidos, 1);
+    expect(
+      find.text('O acesso às músicas ainda não foi permitido'),
+      findsOneWidget,
+    );
+
+    aparelho.liberado = true;
+    await tocarEm(tester, find.text('Tentar de novo'));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(naArvore('Rock'), findsOneWidget);
+  });
+
+  testWidgets('tocar numa música continua em Pastas, com o mini player', (
+    tester,
+  ) async {
+    await abrir(tester);
+    expect(find.text('Músicas'), findsOneWidget);
+    expect(noMini(find.byType(Text)), findsNothing);
+
+    await tocarEm(tester, naArvore('solta.mp3'));
+    expect(motor.arquivo, '/cel/solta.mp3');
+    expect(emPastas(tester), isTrue);
+    expect(noMini(find.text('solta')), findsOneWidget);
+
+    await tocarEm(tester, noMini(find.byIcon(Icons.pause)));
+    expect(motor.tocando, isFalse);
+    expect(emPastas(tester), isTrue);
+
+    await tocarEm(tester, noMini(find.text('solta')));
+    expect(emPastas(tester), isFalse);
+    expect(find.text('Fila (1)'), findsOneWidget);
+  });
+}
