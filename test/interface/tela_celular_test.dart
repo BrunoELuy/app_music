@@ -5,8 +5,10 @@ import 'package:app_music/interface/arvore_pastas.dart';
 import 'package:app_music/interface/celular/mini_player.dart';
 import 'package:app_music/interface/fila.dart';
 import 'package:app_music/interface/linhas_arvore.dart';
+import 'package:app_music/interface/tela_cheia.dart';
 import 'package:app_music/interface/visor.dart';
 import 'package:app_music/organizacao/organizacao.dart';
+import 'package:app_music/player/motor.dart';
 import 'package:app_music/player/player_controller.dart';
 import 'package:app_music/preferencias/preferencias.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +28,7 @@ void main() {
   late OrganizadorFalso organizador;
   late MotorFalso motor;
   late PreferenciasEmMemoria preferencias;
+  late bool deitado;
 
   setUp(() {
     aparelho = AparelhoFalso(pastas: [celular]);
@@ -39,6 +42,7 @@ void main() {
     organizador = OrganizadorFalso(leitor);
     motor = MotorFalso();
     preferencias = PreferenciasEmMemoria();
+    deitado = false;
   });
 
   Future<void> abrir(
@@ -61,6 +65,9 @@ void main() {
           motorProvider.overrideWithValue(motor),
           imagemProvider.overrideWithValue(
             ({required video}) => const SizedBox.expand(),
+          ),
+          janelaCheiaProvider.overrideWithValue(
+            (cheia) async => deitado = cheia,
           ),
         ],
         child: const Aplicativo(),
@@ -176,6 +183,21 @@ void main() {
     await voltar(tester);
     expect(aparelho.minimizado, 1);
     expect(motor.tocando, isTrue);
+  });
+
+  testWidgets('a tela cheia deita, e voltar desfaz', (tester) async {
+    await abrir(tester);
+    await tocarEm(tester, naArvore('Rock'));
+    await tocarEm(tester, naArvore('clipe.mp4'));
+    motor.imagem.value = TipoImagem.video;
+    await tocarEm(tester, find.text('Tocando'));
+    await tocarEm(tester, find.byTooltip('Tela cheia'));
+    expect(deitado, isTrue);
+
+    await voltar(tester);
+    expect(deitado, isFalse);
+    expect(motor.tocando, isTrue);
+    expect(find.text('Fila (1)'), findsOneWidget);
   });
 
   testWidgets('renomear abre uma janela, sem a extensão para mexer', (
