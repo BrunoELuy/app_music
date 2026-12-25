@@ -7,6 +7,7 @@ import '../arquivos/arvore_controller.dart';
 import '../arquivos/item_arquivo.dart';
 import '../player/estado_player.dart';
 import '../player/player_controller.dart';
+import 'aba.dart';
 import 'avisos.dart';
 import 'dica.dart';
 import 'menu.dart';
@@ -64,8 +65,12 @@ class _FilaState extends ConsumerState<Fila> {
   Future<void> _irParaLocal(ItemArquivo item) async {
     final mensagens = ScaffoldMessenger.of(context);
     final arvore = ref.read(arvoreProvider.notifier);
-    switch (await arvore.localizar(item.caminho)) {
-      case ResultadoLocalizar.achou || ResultadoLocalizar.cancelado:
+    final resultado = await arvore.localizar(item.caminho);
+    if (!mounted) return;
+    switch (resultado) {
+      case ResultadoLocalizar.achou:
+        ref.read(abaProvider.notifier).abrir(Aba.pastas);
+      case ResultadoLocalizar.cancelado:
         return;
       case ResultadoLocalizar.sumiu:
         mostrarAviso(
@@ -78,13 +83,16 @@ class _FilaState extends ConsumerState<Fila> {
         mostrarAviso(
           mensagens,
           'Esta música está em outra pasta: ${p.basename(pasta)}',
-          acao: SnackBarAction(
-            label: 'Abrir essa pasta',
-            onPressed: () async {
-              await arvore.abrirRaiz(pasta);
-              await arvore.localizar(item.caminho);
-            },
-          ),
+          // No celular, a árvore mostra sempre as pastas de música.
+          acao: ref.read(aparelhoProvider) != null
+              ? null
+              : SnackBarAction(
+                  label: 'Abrir essa pasta',
+                  onPressed: () async {
+                    await arvore.abrirRaiz(pasta);
+                    await arvore.localizar(item.caminho);
+                  },
+                ),
         );
     }
   }

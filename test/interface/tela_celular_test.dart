@@ -3,6 +3,7 @@ import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/arvore_pastas.dart';
 import 'package:app_music/interface/celular/mini_player.dart';
+import 'package:app_music/interface/fila.dart';
 import 'package:app_music/interface/linhas_arvore.dart';
 import 'package:app_music/interface/visor.dart';
 import 'package:app_music/organizacao/organizacao.dart';
@@ -252,5 +253,23 @@ void main() {
     aparelho.pastas = [celular, cartao];
     await tocarEm(tester, find.byTooltip('Atualizar'));
     expect(naArvore('Cartão de memória'), findsOneWidget);
+  });
+
+  testWidgets('ir para o local volta para Pastas', (tester) async {
+    preferencias
+      ..fila = ['/cel/Samba/roda.mp3']
+      ..faixaAtual = 0;
+    await abrir(tester);
+    await tocarEm(tester, find.text('Tocando'));
+    await tocarEm(
+      tester,
+      find.descendant(
+        of: find.byType(Fila),
+        matching: find.byIcon(Icons.more_vert),
+      ),
+    );
+    await tocarEm(tester, find.text('Ir para o local'));
+    expect(emPastas(tester), isTrue);
+    expect(naArvore('roda.mp3'), findsOneWidget);
   });
 }
