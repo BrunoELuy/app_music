@@ -47,5 +47,8 @@ abstract interface class Motor {
 
   /// De 0 a 100.
   Future<void> definirVolume(double volume);
+
+  /// Com false, deixa de gastar bateria com a imagem e segue só com o som.
+  Future<void> mostrarImagem(bool mostrar);
   Future<void> encerrar();
 }

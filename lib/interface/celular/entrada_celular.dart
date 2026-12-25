@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../arquivos/acesso_controller.dart';
+import '../../player/player_controller.dart';
 import '../aparecer_depois.dart';
 import '../recado.dart';
 import 'tela_celular.dart';
@@ -22,7 +23,14 @@ class _EntradaCelularState extends ConsumerState<EntradaCelular> {
   void initState() {
     super.initState();
     _ciclo = AppLifecycleListener(
-      onResume: () => ref.read(acessoProvider.notifier).conferir(),
+      onResume: () {
+        ref.read(acessoProvider.notifier).conferir();
+        // Tirado dos recentes e aberto de novo, o aplicativo volta direto para
+        // cá, sem passar pelo onShow.
+        _mostrarImagem(true);
+      },
+      onHide: () => _mostrarImagem(false),
+      onShow: () => _mostrarImagem(true),
     );
   }
 
@@ -30,6 +38,12 @@ class _EntradaCelularState extends ConsumerState<EntradaCelular> {
   void dispose() {
     _ciclo.dispose();
     super.dispose();
+  }
+
+  /// Com o aplicativo escondido, um vídeo segue só com o som.
+  void _mostrarImagem(bool mostrar) {
+    if (ref.read(acessoProvider) != Acesso.liberado) return;
+    ref.read(motorProvider).mostrarImagem(mostrar);
   }
 
   void _pedir() {

@@ -75,6 +75,11 @@ class MotorFalso implements Motor {
   @override
   Future<void> definirVolume(double volume) async => this.volume = volume;
 
+  bool mostrando = true;
+
+  @override
+  Future<void> mostrarImagem(bool mostrar) async => mostrando = mostrar;
+
   @override
   Future<void> encerrar() async {}
 }

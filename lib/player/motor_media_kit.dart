@@ -110,13 +110,9 @@ class MotorMediaKit implements Motor {
     while (vez == _abertura) {
       if (await _nativo.getProperty('idle-active') == 'yes') return false;
       if ((await _nativo.getProperty('time-pos')).isNotEmpty) {
-        final capa = await _nativo.getProperty('current-tracks/video/albumart');
+        final imagem = await _lerImagem();
         if (vez != _abertura) return false;
-        _imagem.value = switch (capa) {
-          'yes' => TipoImagem.capa,
-          'no' => TipoImagem.video,
-          _ => TipoImagem.nenhuma,
-        };
+        _imagem.value = imagem;
         // Arquivo tão curto que terminou enquanto abria.
         if (tocar && await _nativo.getProperty('eof-reached') == 'yes') {
           scheduleMicrotask(_avisarFim);
@@ -126,6 +122,19 @@ class MotorMediaKit implements Motor {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     return false;
+  }
+
+  /// Olha o que o arquivo tem, e não o que está sendo mostrado: a imagem pode
+  /// estar desligada só por enquanto.
+  Future<TipoImagem> _lerImagem() async {
+    final faixas = int.tryParse(await _nativo.getProperty('track-list/count'));
+    for (var i = 0; i < (faixas ?? 0); i++) {
+      if (await _nativo.getProperty('track-list/$i/type') != 'video') continue;
+      return await _nativo.getProperty('track-list/$i/albumart') == 'yes'
+          ? TipoImagem.capa
+          : TipoImagem.video;
+    }
+    return TipoImagem.nenhuma;
   }
 
   void _avisarFim() {
@@ -173,6 +182,10 @@ class MotorMediaKit implements Motor {
   @override
   Future<void> definirVolume(double volume) =>
       _emOrdem(() => _player.setVolume(volume));
+
+  @override
+  Future<void> mostrarImagem(bool mostrar) =>
+      _emOrdem(() => _nativo.setProperty('vid', mostrar ? 'auto' : 'no'));
 
   @override
   Future<void> encerrar() async {

@@ -307,6 +307,26 @@ void main() {
     expect(naArvore('roda.mp3'), findsOneWidget);
   });
 
+  testWidgets('escondido, o vídeo fica só com o som', (tester) async {
+    await abrir(tester);
+    await tocarEm(tester, naArvore('solta.mp3'));
+    void mudar(AppLifecycleState estado) =>
+        tester.binding.handleAppLifecycleStateChanged(estado);
+
+    mudar(AppLifecycleState.inactive);
+    expect(motor.mostrando, isTrue);
+    mudar(AppLifecycleState.hidden);
+    mudar(AppLifecycleState.paused);
+    expect(motor.mostrando, isFalse);
+    expect(motor.tocando, isTrue);
+
+    // Tirado dos recentes e aberto de novo.
+    mudar(AppLifecycleState.detached);
+    mudar(AppLifecycleState.resumed);
+    expect(motor.mostrando, isTrue);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('cabe em telas pequenas e com letra grande', (tester) async {
     aparelho.pastas = [celular, cartao];
     for (final (tela, letra) in [
