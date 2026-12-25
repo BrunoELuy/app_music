@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'computador/tela_computador.dart';
+import 'tela_inicial.dart';
 
 class Aplicativo extends StatelessWidget {
   const Aplicativo({super.key});
@@ -16,7 +16,7 @@ class Aplicativo extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: _tema(Brightness.light),
       darkTheme: _tema(Brightness.dark),
-      home: const TelaComputador(),
+      home: const TelaInicial(),
     );
   }
 

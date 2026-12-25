@@ -1,42 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../../arquivos/arvore_controller.dart';
 import '../../arquivos/estado_arvore.dart';
 import '../../preferencias/preferencias.dart';
-import '../../player/player_controller.dart';
 import '../arvore_pastas.dart';
-import '../dica.dart';
+import '../barra_superior.dart';
 import '../painel_player.dart';
-import '../seletor_pasta.dart';
-import '../textos.dart';
+import '../recado.dart';
 import 'painel_dividido.dart';
 
+/// Árvore à esquerda, player e fila à direita.
 class TelaComputador extends ConsumerWidget {
   const TelaComputador({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final situacao = ref.watch(arvoreProvider.select((e) => e.situacao));
-    final temFila = ref.watch(playerProvider.select((e) => e.fila.isNotEmpty));
-    return Scaffold(
-      body: SafeArea(
-        child: switch (situacao) {
-          SituacaoRaiz.nenhuma => const _BoasVindas(),
-          // Se a pasta sumir com música na fila, o player continua à mão.
-          SituacaoRaiz.indisponivel when !temFila => const _PastaIndisponivel(),
-          SituacaoRaiz.indisponivel ||
-          SituacaoRaiz.carregando ||
-          SituacaoRaiz.pronta => const _TelaPrincipal(),
-        },
-      ),
-    );
-  }
-}
-
-class _TelaPrincipal extends ConsumerWidget {
-  const _TelaPrincipal();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,159 +20,23 @@ class _TelaPrincipal extends ConsumerWidget {
     final indisponivel = ref.watch(
       arvoreProvider.select((e) => e.situacao == SituacaoRaiz.indisponivel),
     );
-    return Column(
-      children: [
-        const _BarraSuperior(),
-        const Divider(height: 1),
-        Expanded(
-          child: PainelDividido(
-            posicaoInicial: preferencias.posicaoSeparador ?? 0.4,
-            aoSoltar: preferencias.salvarPosicaoSeparador,
-            esquerda: indisponivel
-                ? const _PastaIndisponivel()
-                : const ArvorePastas(),
-            direita: const PainelPlayer(),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BarraSuperior extends ConsumerWidget {
-  const _BarraSuperior();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final raiz = ref.watch(arvoreProvider.select((e) => e.raiz)) ?? '';
-    final podeAtualizar = ref.watch(
-      arvoreProvider.select(
-        (e) => e.situacao == SituacaoRaiz.pronta && !e.atualizando,
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          const Flexible(child: BotaoSelecionarPasta()),
-          const SizedBox(width: 20),
-          Flexible(
-            child: Dica(
-              texto: raiz,
-              child: Text(
-                p.basename(raiz),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            const BarraSuperior(),
+            const Divider(height: 1),
+            Expanded(
+              child: PainelDividido(
+                posicaoInicial: preferencias.posicaoSeparador ?? 0.4,
+                aoSoltar: preferencias.salvarPosicaoSeparador,
+                esquerda: indisponivel
+                    ? const PastaIndisponivel()
+                    : const ArvorePastas(),
+                direita: const PainelPlayer(),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: 'Atualizar',
-            iconSize: 28,
-            icon: const Icon(Icons.refresh),
-            onPressed: podeAtualizar
-                ? ref.read(arvoreProvider.notifier).atualizar
-                : null,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BoasVindas extends StatelessWidget {
-  const _BoasVindas();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _Recado(
-      icone: Icons.library_music_outlined,
-      titulo: 'Escolha a pasta onde estão as suas músicas',
-      botoes: [BotaoSelecionarPasta(grande: true)],
-    );
-  }
-}
-
-class _PastaIndisponivel extends ConsumerWidget {
-  const _PastaIndisponivel();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final estado = ref.watch(arvoreProvider);
-    final raiz = estado.raiz ?? '';
-    return _Recado(
-      icone: Icons.folder_off_outlined,
-      titulo: 'Não foi possível abrir a pasta "${p.basename(raiz)}"',
-      detalhe: '${textoFalhaNaRaiz(estado.falha)}\n\n$raiz',
-      botoes: [
-        OutlinedButton.icon(
-          onPressed: ref.read(arvoreProvider.notifier).tentarDeNovo,
-          icon: const Icon(Icons.refresh, size: 32),
-          label: const Text('Tentar de novo'),
-          style: OutlinedButton.styleFrom(
-            textStyle: const TextStyle(fontSize: 22),
-            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
-          ),
-        ),
-        const BotaoSelecionarPasta(texto: 'Escolher outra pasta', grande: true),
-      ],
-    );
-  }
-}
-
-/// Tela inteira com um aviso curto e botões grandes.
-class _Recado extends StatelessWidget {
-  const _Recado({
-    required this.icone,
-    required this.titulo,
-    required this.botoes,
-    this.detalhe,
-  });
-
-  final IconData icone;
-  final String titulo;
-  final String? detalhe;
-  final List<Widget> botoes;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            children: [
-              Icon(icone, size: 96, color: cores.primary),
-              const SizedBox(height: 24),
-              Text(
-                titulo,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 26),
-              ),
-              if (detalhe case final detalhe?) ...[
-                const SizedBox(height: 16),
-                Text(
-                  detalhe,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, color: cores.onSurfaceVariant),
-                ),
-              ],
-              const SizedBox(height: 36),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 16,
-                runSpacing: 16,
-                children: botoes,
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );
