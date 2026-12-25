@@ -16,6 +16,7 @@ import '../player/motor_falso.dart';
 
 void main() {
   const celular = PastaDeMusica('/cel', noCartao: false);
+  const cartao = PastaDeMusica('/sd', noCartao: true);
   late AparelhoFalso aparelho;
   late LeitorFalso leitor;
   late MotorFalso motor;
@@ -142,5 +143,13 @@ void main() {
     await voltar(tester);
     expect(aparelho.minimizado, 1);
     expect(motor.tocando, isTrue);
+  });
+
+  testWidgets('atualizar percebe um cartão colocado', (tester) async {
+    await abrir(tester);
+    expect(find.text('Cartão de memória'), findsNothing);
+    aparelho.pastas = [celular, cartao];
+    await tocarEm(tester, find.byTooltip('Atualizar'));
+    expect(naArvore('Cartão de memória'), findsOneWidget);
   });
 }

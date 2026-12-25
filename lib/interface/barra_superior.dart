@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../arquivos/acesso_controller.dart';
 import '../arquivos/aparelho.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/estado_arvore.dart';
@@ -45,9 +46,12 @@ class BarraSuperior extends ConsumerWidget {
             tooltip: 'Atualizar',
             iconSize: 28,
             icon: const Icon(Icons.refresh),
-            onPressed: podeAtualizar
-                ? ref.read(arvoreProvider.notifier).atualizar
-                : null,
+            onPressed: !podeAtualizar
+                ? null
+                // No celular, um cartão pode ter entrado ou saído.
+                : noAparelho
+                ? ref.read(acessoProvider.notifier).conferir
+                : ref.read(arvoreProvider.notifier).atualizar,
           ),
         ],
       ),
