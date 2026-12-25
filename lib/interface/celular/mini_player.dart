@@ -44,22 +44,38 @@ class MiniPlayer extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    atual.item.tipo == TipoItem.video
+                    atual.falhou
+                        ? Icons.error_outline
+                        : atual.item.tipo == TipoItem.video
                         ? Icons.movie_outlined
                         : Icons.music_note,
-                    color: cores.onPrimaryContainer,
+                    color: atual.falhou
+                        ? cores.error
+                        : cores.onPrimaryContainer,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      atual.nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: cores.onPrimaryContainer,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          atual.nome,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: cores.onPrimaryContainer,
+                          ),
+                        ),
+                        if (atual.falhou)
+                          Text(
+                            'Não foi possível tocar',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: cores.error),
+                          ),
+                      ],
                     ),
                   ),
                   IconButton(

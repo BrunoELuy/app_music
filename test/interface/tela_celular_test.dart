@@ -158,6 +158,19 @@ void main() {
     expect(find.text('Fila (1)'), findsOneWidget);
   });
 
+  testWidgets('o mini player avisa quando o arquivo não toca', (tester) async {
+    motor.ruins.add('/cel/solta.mp3');
+    await abrir(tester);
+    await tocarEm(tester, naArvore('solta.mp3'));
+    expect(emPastas(tester), isTrue);
+    expect(noMini(find.text('Não foi possível tocar')), findsOneWidget);
+
+    await tocarEm(tester, naArvore('Samba'));
+    await tocarEm(tester, naArvore('roda.mp3'));
+    expect(noMini(find.text('roda')), findsOneWidget);
+    expect(noMini(find.text('Não foi possível tocar')), findsNothing);
+  });
+
   testWidgets('o volume é o do aparelho, mas o mudo continua', (tester) async {
     await abrir(tester);
     await tocarEm(tester, naArvore('solta.mp3'));
