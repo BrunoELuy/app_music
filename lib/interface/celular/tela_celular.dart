@@ -8,6 +8,7 @@ import '../arvore_pastas.dart';
 import '../barra_superior.dart';
 import '../painel_player.dart';
 import '../recado.dart';
+import 'mini_player.dart';
 
 /// Duas telas, Pastas e Tocando, com a navegação embaixo.
 class TelaCelular extends ConsumerWidget {
@@ -66,6 +67,7 @@ class _Pastas extends ConsumerWidget {
               ? const PastaIndisponivel()
               : const ArvorePastas(),
         ),
+        const MiniPlayer(),
       ],
     );
   }
