@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -29,7 +30,7 @@ enum ResultadoLocalizar {
 }
 
 class ArvoreController extends Notifier<EstadoArvore> {
-  String? _raiz;
+  List<PastaPrincipal> _raizes = const [];
   SituacaoRaiz _situacao = SituacaoRaiz.nenhuma;
   String? _selecionado;
   bool _atualizando = false;
@@ -51,7 +52,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
   EstadoArvore build() {
     final ultima = ref.read(preferenciasProvider).ultimaPasta;
     if (ultima != null) {
-      _raiz = ultima;
+      _raizes = [_unica(ultima)];
       _situacao = SituacaoRaiz.carregando;
       Future.microtask(() => abrirRaiz(ultima));
     }
@@ -61,29 +62,46 @@ class ArvoreController extends Notifier<EstadoArvore> {
   /// Abre [caminho] como pasta principal. Se der certo, ela é a que volta na
   /// próxima abertura do aplicativo.
   Future<void> abrirRaiz(String caminho) async {
-    if (!ref.mounted) return;
+    if (await _abrir([_unica(caminho)]) && _situacao == SituacaoRaiz.pronta) {
+      await ref.read(preferenciasProvider).salvarUltimaPasta(caminho);
+    }
+  }
+
+  /// Abre as pastas principais do celular. Se já são as que estão abertas, só
+  /// confere o que mudou nelas.
+  Future<void> abrirRaizes(List<PastaPrincipal> raizes) async {
+    if (listEquals(raizes, _raizes) && _situacao == SituacaoRaiz.pronta) {
+      return atualizar();
+    }
+    await _abrir(raizes);
+  }
+
+  PastaPrincipal _unica(String caminho) =>
+      PastaPrincipal(caminho, nome: p.basename(caminho));
+
+  /// Devolve false se outra pasta principal foi aberta no meio.
+  Future<bool> _abrir(List<PastaPrincipal> raizes) async {
+    if (!ref.mounted) return false;
     _geracao++;
     _leituras.clear();
     _abertas.clear();
     _pedidos.clear();
-    _raiz = caminho;
+    if (raizes.length > 1) _abertas.addAll(raizes.map((r) => r.caminho));
+    _raizes = raizes;
     _situacao = SituacaoRaiz.carregando;
     _selecionado = null;
     _destaque = null;
     _atualizando = false;
     _emitir();
 
-    if (!await _ler([caminho])) return;
-    _conferirRaiz();
+    if (!await _ler([for (final r in raizes) r.caminho])) return false;
+    _conferirRaizes();
     _emitir();
-    if (_situacao == SituacaoRaiz.pronta) {
-      await ref.read(preferenciasProvider).salvarUltimaPasta(caminho);
-    }
+    return true;
   }
 
   Future<void> tentarDeNovo() async {
-    final raiz = _raiz;
-    if (raiz != null) await abrirRaiz(raiz);
+    if (_raizes.isNotEmpty) await _abrir(_raizes);
   }
 
   Future<void> alternarPasta(String caminho) async {
@@ -114,13 +132,11 @@ class ArvoreController extends Notifier<EstadoArvore> {
   /// Abre as pastas que levam até [caminho], seleciona o item e pede para a
   /// tela rolar até ele.
   Future<ResultadoLocalizar> localizar(String caminho) async {
-    final raiz = _raiz;
-    if (raiz == null ||
-        _situacao != SituacaoRaiz.pronta ||
-        !p.isWithin(raiz, caminho)) {
+    final raiz = _raizDe(caminho);
+    if (raiz == null || _situacao != SituacaoRaiz.pronta) {
       return ResultadoLocalizar.outraPasta;
     }
-    final aAbrir = <String>[];
+    final aAbrir = [if (_raizes.length > 1) raiz];
     var pasta = raiz;
     for (final parte in p.split(p.relative(caminho, from: raiz))) {
       if (!await _ler([pasta])) return ResultadoLocalizar.cancelado;
@@ -139,6 +155,14 @@ class ArvoreController extends Notifier<EstadoArvore> {
     return ResultadoLocalizar.achou;
   }
 
+  /// A pasta principal em que [caminho] está.
+  String? _raizDe(String caminho) {
+    for (final raiz in _raizes) {
+      if (p.isWithin(raiz.caminho, caminho)) return raiz.caminho;
+    }
+    return null;
+  }
+
   ItemArquivo? _itemChamado(String nome, ResultadoLeitura? leitura) {
     if (leitura is! PastaLida) return null;
     for (final item in leitura.itens) {
@@ -150,8 +174,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
   /// Mostra o resultado de [de] ter passado a ser [para]. As pastas que estavam
   /// abertas continuam abertas no lugar novo.
   Future<void> mudouDeLugar(String de, String para) async {
-    final raiz = _raiz;
-    if (raiz == null || _situacao != SituacaoRaiz.pronta) return;
+    if (_situacao != SituacaoRaiz.pronta) return;
     String? conhecida(String pasta) {
       for (final lida in _leituras.keys) {
         if (p.equals(lida, pasta)) return lida;
@@ -168,7 +191,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
 
     final abertas = {
       for (final pasta in _abertas) depoisDaMudanca(pasta, de, novo),
-    }..removeWhere((pasta) => !p.isWithin(raiz, pasta));
+    }..removeWhere((pasta) => !_ehRaiz(pasta) && _raizDe(pasta) == null);
     _abertas
       ..clear()
       ..addAll(abertas);
@@ -188,22 +211,25 @@ class ArvoreController extends Notifier<EstadoArvore> {
 
   /// Lê de novo a raiz e as pastas abertas, sem fechar nada.
   Future<void> atualizar() async {
-    final raiz = _raiz;
-    if (raiz == null || _atualizando || _situacao != SituacaoRaiz.pronta) {
-      return;
-    }
+    if (_atualizando || _situacao != SituacaoRaiz.pronta) return;
     _atualizando = true;
     _emitir();
-    if (!await _ler([raiz, ..._abertas])) return;
+    if (!await _ler({..._raizes.map((r) => r.caminho), ..._abertas}.toList())) {
+      return;
+    }
 
     _atualizando = false;
     _abertas.removeWhere((caminho) {
       final leitura = _leituras[caminho];
-      return leitura is FalhaLeitura && leitura.motivo == MotivoFalha.naoExiste;
+      return !_ehRaiz(caminho) &&
+          leitura is FalhaLeitura &&
+          leitura.motivo == MotivoFalha.naoExiste;
     });
-    _conferirRaiz();
+    _conferirRaizes();
     _emitir();
   }
+
+  bool _ehRaiz(String caminho) => _raizes.any((r) => r.caminho == caminho);
 
   /// Devolve false se a pasta principal mudou durante a leitura; nesse caso,
   /// quem chamou não deve mexer em mais nada.
@@ -221,8 +247,9 @@ class ArvoreController extends Notifier<EstadoArvore> {
     return true;
   }
 
-  void _conferirRaiz() {
-    _situacao = _leituras[_raiz] is FalhaLeitura
+  /// Com duas, uma basta: tirar o cartão não esconde as músicas do celular.
+  void _conferirRaizes() {
+    _situacao = _raizes.every((r) => _leituras[r.caminho] is FalhaLeitura)
         ? SituacaoRaiz.indisponivel
         : SituacaoRaiz.pronta;
   }
@@ -230,13 +257,26 @@ class ArvoreController extends Notifier<EstadoArvore> {
   void _emitir() => state = _montarEstado();
 
   EstadoArvore _montarEstado() {
-    final leituraRaiz = _leituras[_raiz];
+    final primeira = _raizes.isEmpty ? null : _leituras[_raizes[0].caminho];
     return EstadoArvore(
       situacao: _situacao,
-      raiz: _raiz,
-      falha: leituraRaiz is FalhaLeitura ? leituraRaiz.motivo : null,
+      raizes: _raizes,
+      falha: primeira is FalhaLeitura ? primeira.motivo : null,
       linhas: [
-        if (_situacao == SituacaoRaiz.pronta) ..._linhasDe(leituraRaiz, 0),
+        if (_situacao == SituacaoRaiz.pronta)
+          if (_raizes.length == 1)
+            ..._linhasDe(primeira, 0)
+          else
+            for (final raiz in _raizes)
+              ..._linhasDoItem(
+                ItemArquivo(
+                  caminho: raiz.caminho,
+                  nome: raiz.nome,
+                  tipo: TipoItem.pasta,
+                ),
+                0,
+                principal: true,
+              ),
       ],
       selecionado: _selecionado,
       atualizando: _atualizando,
@@ -257,16 +297,25 @@ class ArvoreController extends Notifier<EstadoArvore> {
         yield LinhaPastaVazia(profundidade);
       case PastaLida(:final itens):
         for (final ItemArquivo item in itens) {
-          final aberta = item.ehPasta && _abertas.contains(item.caminho);
-          final conteudo = aberta ? _leituras[item.caminho] : null;
-          yield LinhaItem(
-            item,
-            profundidade,
-            aberta: aberta,
-            lendo: aberta && conteudo == null,
-          );
-          if (conteudo != null) yield* _linhasDe(conteudo, profundidade + 1);
+          yield* _linhasDoItem(item, profundidade);
         }
     }
+  }
+
+  Iterable<LinhaArvore> _linhasDoItem(
+    ItemArquivo item,
+    int profundidade, {
+    bool principal = false,
+  }) sync* {
+    final aberta = item.ehPasta && _abertas.contains(item.caminho);
+    final conteudo = aberta ? _leituras[item.caminho] : null;
+    yield LinhaItem(
+      item,
+      profundidade,
+      aberta: aberta,
+      lendo: aberta && conteudo == null,
+      principal: principal,
+    );
+    if (conteudo != null) yield* _linhasDe(conteudo, profundidade + 1);
   }
 }

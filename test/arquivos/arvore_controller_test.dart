@@ -230,4 +230,76 @@ void main() {
       expect(linhas(c), ['+ Samba', 'solta.mp3']);
     });
   });
+
+  group('com duas pastas principais', () {
+    const raizes = [
+      PastaPrincipal('/m', nome: 'Celular'),
+      PastaPrincipal('/outra', nome: 'Cartão de memória'),
+    ];
+
+    test('cada uma é uma linha, já aberta', () async {
+      final c = criar();
+      await c.read(arvoreProvider.notifier).abrirRaizes(raizes);
+      expect(linhas(c), [
+        '- Celular',
+        '  + Rock',
+        '  + Samba',
+        '  solta.mp3',
+        '- Cartão de memória',
+        '  b.mp3',
+      ]);
+      expect(c.read(arvoreProvider).raiz, isNull);
+      // A pasta lembrada é só a do computador.
+      expect(preferencias.ultimaPasta, isNull);
+    });
+
+    test('fecham e abrem como as outras', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaizes(raizes);
+      await arvore.alternarPasta('/m');
+      expect(linhas(c), ['+ Celular', '- Cartão de memória', '  b.mp3']);
+    });
+
+    test('ir para o local abre a pasta principal fechada', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaizes(raizes);
+      await arvore.alternarPasta('/m');
+      expect(
+        await arvore.localizar('/m/Rock/Ao vivo/show.mp4'),
+        ResultadoLocalizar.achou,
+      );
+      expect(linhas(c).take(5), [
+        '- Celular',
+        '  - Rock',
+        '    - Ao vivo',
+        '      show.mp4',
+        '    1.mp3',
+      ]);
+    });
+
+    test('uma sem leitura não esconde a outra', () async {
+      final c = criar();
+      final arvore = c.read(arvoreProvider.notifier);
+      await arvore.abrirRaizes(raizes);
+      leitor.pastas.remove('/outra');
+      await arvore.atualizar();
+      expect(c.read(arvoreProvider).situacao, SituacaoRaiz.pronta);
+      expect(linhas(c), [
+        '- Celular',
+        '  + Rock',
+        '  + Samba',
+        '  solta.mp3',
+        '- Cartão de memória',
+        '  (naoExiste)',
+      ]);
+    });
+
+    test('com uma só, a pasta principal não vira linha', () async {
+      final c = criar();
+      await c.read(arvoreProvider.notifier).abrirRaizes([raizes.first]);
+      expect(linhas(c), ['+ Rock', '+ Samba', 'solta.mp3']);
+    });
+  });
 }
