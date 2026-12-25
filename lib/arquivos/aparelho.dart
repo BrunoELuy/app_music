@@ -8,6 +8,11 @@ final aparelhoProvider = Provider<Aparelho?>(
   (ref) => Platform.isAndroid ? const AparelhoAndroid() : null,
 );
 
+/// A pessoa usa o dedo: linhas mais altas, e o toque longo no lugar do mouse.
+final toqueProvider = Provider<bool>(
+  (ref) => ref.watch(aparelhoProvider) != null,
+);
+
 class PastaDeMusica {
   const PastaDeMusica(this.caminho, {required this.noCartao});
   final String caminho;

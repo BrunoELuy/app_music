@@ -18,6 +18,7 @@ class LinhaDeItem extends StatelessWidget {
     required this.opcoes,
     this.destinoDoArraste = false,
     this.edicao,
+    this.toque = false,
   });
 
   final LinhaItem linha;
@@ -31,6 +32,9 @@ class LinhaDeItem extends StatelessWidget {
 
   /// Campo que fica no lugar do nome enquanto a pessoa renomeia.
   final Widget? edicao;
+
+  /// Com botões do tamanho do dedo.
+  final bool toque;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +100,8 @@ class LinhaDeItem extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
-                if (edicao == null) BotaoMenu(opcoes: opcoes),
+                if (edicao == null)
+                  BotaoMenu(opcoes: opcoes, tamanho: toque ? 48 : 36),
               ],
             ),
           ),

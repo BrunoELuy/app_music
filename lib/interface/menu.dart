@@ -47,10 +47,11 @@ Future<void> abrirMenu(
 
 /// Os três pontinhos de uma linha.
 class BotaoMenu extends StatelessWidget {
-  const BotaoMenu({super.key, required this.opcoes});
+  const BotaoMenu({super.key, required this.opcoes, this.tamanho = 36});
 
   /// Montadas só quando o menu abre.
   final List<OpcaoMenu> Function() opcoes;
+  final double tamanho;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +60,7 @@ class BotaoMenu extends StatelessWidget {
       child: IconButton(
         iconSize: 22,
         padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        constraints: BoxConstraints.tightFor(width: tamanho, height: tamanho),
         icon: const Icon(Icons.more_vert),
         onPressed: () {
           final botao = context.findRenderObject()! as RenderBox;

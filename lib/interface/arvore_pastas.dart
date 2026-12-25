@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../arquivos/aparelho.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/caminhos.dart';
 import '../arquivos/estado_arvore.dart';
@@ -20,9 +21,7 @@ import 'menu.dart';
 import 'organizar.dart';
 import 'textos.dart';
 
-const _alturaLinha = 40.0;
 const _margemLista = 8.0;
-const _recuoMaximo = 24.0;
 
 /// Espaço que sempre sobra para o ícone e o nome, por mais funda que seja a
 /// pasta.
@@ -38,6 +37,9 @@ class ArvorePastas extends ConsumerStatefulWidget {
 class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   final _rolagem = ScrollController();
   final _chaveLista = GlobalKey();
+  late final bool _toque = ref.read(toqueProvider);
+  late final double _alturaLinha = _toque ? 56 : 40;
+  late final double _recuoMaximo = _toque ? 16 : 24;
 
   /// Caminho do item que está sendo renomeado.
   String? _renomeando;
@@ -390,6 +392,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
             destinoDoArraste: item.caminho == _destino,
             aoClicar: () => _clicar(item),
             opcoes: () => _opcoes(item),
+            toque: _toque,
             edicao: item.caminho == _renomeando
                 ? CampoNome(
                     item: item,
