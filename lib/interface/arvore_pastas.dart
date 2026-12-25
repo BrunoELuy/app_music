@@ -49,6 +49,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   // vai se abrir se ele parar em cima dela e a rolagem perto das bordas.
   String? _destino;
   DragTargetDetails<ItemArquivo>? _arraste;
+  Offset? _inicio;
   String? _pastaParada;
   Timer? _abrirParada;
   Timer? _rolar;
@@ -172,7 +173,11 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           ? pasta
           : null,
     );
-    _rolarNaBorda(y, lista.size.height);
+    // Segurar o dedo num item perto da borda ainda não é arrastar.
+    final inicio = _inicio ??= arraste.offset;
+    if (_rolar != null || (arraste.offset - inicio).distance > 20) {
+      _rolarNaBorda(y, lista.size.height);
+    }
   }
 
   /// A pasta que recebe o que for solto na linha [indice]: ela mesma, se for
@@ -228,8 +233,10 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
 
   void _soltarArraste() {
     _arraste = null;
+    _inicio = null;
     _abrirSeParar(null);
     _rolar?.cancel();
+    _rolar = null;
     if (mounted && _destino != null) setState(() => _destino = null);
   }
 
@@ -396,6 +403,8 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           item: item,
           // Editando o nome, o mouse seleciona o texto.
           ligado: !linha.principal && item.caminho != _renomeando,
+          aoSegurar: () =>
+              ref.read(arvoreProvider.notifier).selecionar(item.caminho),
           aoTerminar: _soltarArraste,
           child: LinhaDeItem(
             linha: linha,
@@ -428,21 +437,61 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   }
 }
 
-/// Só o mouse arrasta: com o dedo, o mesmo movimento rola a lista.
-class _Arrastavel extends Draggable<ItemArquivo> {
-  _Arrastavel({
+/// O mouse arrasta direto. O dedo precisa segurar antes, porque o movimento
+/// direto rola a lista.
+class _Arrastavel extends StatelessWidget {
+  const _Arrastavel({
     super.key,
-    required ItemArquivo item,
-    required bool ligado,
-    required VoidCallback aoTerminar,
+    required this.item,
+    required this.ligado,
+    required this.aoSegurar,
+    required this.aoTerminar,
+    required this.child,
+  });
+
+  final ItemArquivo item;
+  final bool ligado;
+
+  /// O dedo ficou parado em cima do item.
+  final VoidCallback aoSegurar;
+  final VoidCallback aoTerminar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final maximo = ligado ? 1 : 0;
+    return _ComMouse(
+      data: item,
+      maxSimultaneousDrags: maximo,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: _EtiquetaArraste(item),
+      onDragEnd: (_) => aoTerminar(),
+      child: _ComDedo(
+        data: item,
+        maxSimultaneousDrags: maximo,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        // Acima do dedo, que esconderia o nome.
+        feedback: FractionalTranslation(
+          translation: const Offset(-0.3, -1.6),
+          child: _EtiquetaArraste(item),
+        ),
+        onDragStarted: aoSegurar,
+        onDragEnd: (_) => aoTerminar(),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _ComMouse extends Draggable<ItemArquivo> {
+  const _ComMouse({
+    required super.data,
+    required super.maxSimultaneousDrags,
+    required super.dragAnchorStrategy,
+    required super.feedback,
+    required super.onDragEnd,
     required super.child,
-  }) : super(
-         data: item,
-         maxSimultaneousDrags: ligado ? 1 : 0,
-         dragAnchorStrategy: pointerDragAnchorStrategy,
-         feedback: _EtiquetaArraste(item),
-         onDragEnd: (_) => aoTerminar(),
-       );
+  });
 
   @override
   MultiDragGestureRecognizer createRecognizer(
@@ -452,7 +501,29 @@ class _Arrastavel extends Draggable<ItemArquivo> {
   )..onStart = onStart;
 }
 
-/// O nome que acompanha o mouse.
+class _ComDedo extends LongPressDraggable<ItemArquivo> {
+  const _ComDedo({
+    required super.data,
+    required super.maxSimultaneousDrags,
+    required super.dragAnchorStrategy,
+    required super.feedback,
+    required super.onDragStarted,
+    required super.onDragEnd,
+    required super.child,
+  });
+
+  @override
+  DelayedMultiDragGestureRecognizer createRecognizer(
+    GestureMultiDragStartCallback onStart,
+  ) => super.createRecognizer(onStart)
+    ..supportedDevices = const {
+      PointerDeviceKind.touch,
+      PointerDeviceKind.stylus,
+      PointerDeviceKind.invertedStylus,
+    };
+}
+
+/// O nome que acompanha o mouse ou o dedo.
 class _EtiquetaArraste extends StatelessWidget {
   const _EtiquetaArraste(this.item);
 

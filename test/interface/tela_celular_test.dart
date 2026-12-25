@@ -214,6 +214,27 @@ void main() {
     expect(organizador.pedidos, isEmpty);
   });
 
+  testWidgets('segurar e arrastar move; passar o dedo só rola', (tester) async {
+    await abrir(tester);
+    final linha = tester.getCenter(naArvore('solta.mp3'));
+    final destino = tester.getCenter(naArvore('Samba'));
+
+    await tester.dragFrom(linha, destino - linha);
+    await tester.pumpAndSettle();
+    expect(organizador.pedidos, isEmpty);
+    expect(motor.arquivo, isNull);
+
+    final dedo = await tester.startGesture(linha);
+    await tester.pump(const Duration(milliseconds: 700));
+    await dedo.moveTo(Offset.lerp(linha, destino, .5)!);
+    await tester.pump();
+    await dedo.moveTo(destino);
+    await tester.pump();
+    await dedo.up();
+    await tester.pumpAndSettle();
+    expect(organizador.pedidos, [('/cel/solta.mp3', '/cel/Samba/solta.mp3')]);
+  });
+
   testWidgets('celular e cartão não podem ser renomeados nem movidos', (
     tester,
   ) async {
