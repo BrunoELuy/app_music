@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:app_music/arquivos/aparelho.dart';
 import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/arquivos/estado_arvore.dart';
 import 'package:app_music/arquivos/organizador.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../aparelho_falso.dart';
 import '../player/motor_falso.dart';
 
 /// Segura o arquivo aberto como um player que não divide com ninguém. No
@@ -89,13 +91,17 @@ void main() {
 
   String em(String relativo) => p.joinAll([raiz.path, ...relativo.split('/')]);
 
-  Future<ProviderContainer> criar({Organizador? organizador}) async {
+  Future<ProviderContainer> criar({
+    Organizador? organizador,
+    Aparelho? aparelho,
+  }) async {
     final c = ProviderContainer.test(
       overrides: [
         preferenciasProvider.overrideWithValue(preferencias),
         motorProvider.overrideWithValue(motor),
         if (organizador != null)
           organizadorProvider.overrideWithValue(organizador),
+        if (aparelho != null) aparelhoProvider.overrideWithValue(aparelho),
       ],
     );
     c.listen(arvoreProvider, (_, _) {});
@@ -287,5 +293,27 @@ void main() {
     expect((segunda as NaoMudou).motivo, MotivoMudanca.ocupado);
     lento.liberar.complete();
     expect(await primeira, isA<Mudou>());
+  });
+
+  test('avisa o celular dos dois caminhos, só quando muda', () async {
+    final aparelho = AparelhoFalso();
+    final c = await criar(aparelho: aparelho);
+    final organizacao = c.read(organizacaoProvider);
+
+    await organizacao.mudar(em('Rock/a.mp3'), em('Samba/a.mp3'));
+    expect(aparelho.avisados, isEmpty, reason: 'já existe lá');
+
+    await organizacao.mudar(em('solta.mp3'), em('nova.mp3'));
+    expect(aparelho.avisados, [
+      [em('solta.mp3'), em('nova.mp3')],
+    ]);
+
+    // O aviso não pode estragar uma mudança que deu certo.
+    aparelho.erro = Exception('sem resposta');
+    expect(
+      await organizacao.mudar(em('nova.mp3'), em('outra.mp3')),
+      isA<Mudou>(),
+    );
+    await pumpEventQueue();
   });
 }

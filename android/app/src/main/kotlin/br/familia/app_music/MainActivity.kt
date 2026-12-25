@@ -2,6 +2,7 @@ package br.familia.app_music
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import android.os.storage.StorageManager
@@ -24,6 +25,13 @@ class MainActivity : FlutterActivity() {
                         resposta.success(null)
                     }
                     "pastasDeMusica" -> resposta.success(pastasDeMusica())
+                    "avisarMudanca" -> {
+                        val caminhos = pedido.arguments<List<String>>().orEmpty()
+                        MediaScannerConnection.scanFile(
+                            applicationContext, caminhos.toTypedArray(), null, null,
+                        )
+                        resposta.success(null)
+                    }
                     else -> resposta.notImplemented()
                 }
             }

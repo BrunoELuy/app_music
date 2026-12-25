@@ -7,6 +7,7 @@ class AparelhoFalso implements Aparelho {
   bool liberado;
   List<PastaDeMusica> pastas;
   int pedidos = 0;
+  final avisados = <List<String>>[];
 
   /// Erro para a próxima chamada, qualquer que seja.
   Exception? erro;
@@ -32,4 +33,10 @@ class AparelhoFalso implements Aparelho {
 
   @override
   Future<List<PastaDeMusica>> pastasDeMusica() async => pastas;
+
+  @override
+  Future<void> avisarMudanca(List<String> caminhos) async {
+    _talvezFalhar();
+    avisados.add(caminhos);
+  }
 }

@@ -24,6 +24,9 @@ abstract interface class Aparelho {
 
   /// A pasta Music do celular e, se houver, a do cartão de memória.
   Future<List<PastaDeMusica>> pastasDeMusica();
+
+  /// Faz os outros players verem o que mudou nestes caminhos.
+  Future<void> avisarMudanca(List<String> caminhos);
 }
 
 class AparelhoAndroid implements Aparelho {
@@ -52,4 +55,8 @@ class AparelhoAndroid implements Aparelho {
         ),
     ];
   }
+
+  @override
+  Future<void> avisarMudanca(List<String> caminhos) =>
+      _canal.invokeMethod('avisarMudanca', caminhos);
 }
