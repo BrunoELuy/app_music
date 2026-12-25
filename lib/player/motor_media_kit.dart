@@ -44,6 +44,12 @@ class MotorMediaKit implements Motor {
   int? _fimAvisado;
   Future<void> _ultimoComando = Future.value();
 
+  /// Com o aplicativo em segundo plano, a imagem fica desligada.
+  bool _mostrando = true;
+
+  /// O arquivo atual só abriu sem a imagem.
+  bool _semImagem = false;
+
   NativePlayer get _nativo => _player.platform! as NativePlayer;
 
   @override
@@ -79,7 +85,15 @@ class MotorMediaKit implements Motor {
     return _emOrdem(() async {
       if (vez != _abertura) return false;
       try {
-        return await _carregar(caminho, vez, tocar: tocar, posicao: posicao);
+        Future<bool> carregar() =>
+            _carregar(caminho, vez, tocar: tocar, posicao: posicao);
+        await _usarImagem(true);
+        if (await carregar()) return true;
+        if (vez != _abertura || !_mostrando) return false;
+        // Uma capa que o libmpv não sabe ler (no Android, as PNG) impede a
+        // música de abrir. Sem a imagem, ela toca.
+        await _usarImagem(false);
+        return await carregar();
       } catch (erro) {
         debugPrint('Falha ao abrir $caminho: $erro');
         return false;
@@ -87,6 +101,11 @@ class MotorMediaKit implements Motor {
         if (vez == _abertura) _abrindo = false;
       }
     });
+  }
+
+  Future<void> _usarImagem(bool usar) async {
+    _semImagem = !usar;
+    await _nativo.setProperty('vid', usar && _mostrando ? 'auto' : 'no');
   }
 
   Future<bool> _carregar(
@@ -109,7 +128,8 @@ class MotorMediaKit implements Motor {
     // ficar sem arquivo nenhum.
     while (vez == _abertura) {
       if (await _nativo.getProperty('idle-active') == 'yes') return false;
-      if ((await _nativo.getProperty('time-pos')).isNotEmpty) {
+      // Só fica "no" quando o som e a imagem estão prontos.
+      if (await _nativo.getProperty('seeking') == 'no') {
         final imagem = await _lerImagem();
         if (vez != _abertura) return false;
         _imagem.value = imagem;
@@ -127,6 +147,7 @@ class MotorMediaKit implements Motor {
   /// Olha o que o arquivo tem, e não o que está sendo mostrado: a imagem pode
   /// estar desligada só por enquanto.
   Future<TipoImagem> _lerImagem() async {
+    if (_semImagem) return TipoImagem.nenhuma;
     final faixas = int.tryParse(await _nativo.getProperty('track-list/count'));
     for (var i = 0; i < (faixas ?? 0); i++) {
       if (await _nativo.getProperty('track-list/$i/type') != 'video') continue;
@@ -184,8 +205,11 @@ class MotorMediaKit implements Motor {
       _emOrdem(() => _player.setVolume(volume));
 
   @override
-  Future<void> mostrarImagem(bool mostrar) =>
-      _emOrdem(() => _nativo.setProperty('vid', mostrar ? 'auto' : 'no'));
+  Future<void> mostrarImagem(bool mostrar) => _emOrdem(() async {
+    if (mostrar == _mostrando) return;
+    _mostrando = mostrar;
+    await _usarImagem(!_semImagem);
+  });
 
   @override
   Future<void> encerrar() async {
