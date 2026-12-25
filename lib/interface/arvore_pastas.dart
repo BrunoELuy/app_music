@@ -16,6 +16,7 @@ import '../arquivos/nomes.dart';
 import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
 import 'avisos.dart';
+import 'celular/dialogo_nome.dart';
 import 'linhas_arvore.dart';
 import 'menu.dart';
 import 'organizar.dart';
@@ -115,8 +116,13 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     return false;
   }
 
-  void _comecarARenomear(ItemArquivo item) {
+  Future<void> _comecarARenomear(ItemArquivo item) async {
     ref.read(arvoreProvider.notifier).selecionar(item.caminho);
+    if (_toque) {
+      final nome = await perguntarNome(context, item);
+      if (nome != null && mounted) await renomearItem(context, ref, item, nome);
+      return;
+    }
     setState(() => _renomeando = item.caminho);
     _rolarAte(Destaque(item.caminho));
   }

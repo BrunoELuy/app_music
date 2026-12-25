@@ -3,7 +3,9 @@ import 'package:app_music/arquivos/arvore_controller.dart';
 import 'package:app_music/interface/aplicativo.dart';
 import 'package:app_music/interface/arvore_pastas.dart';
 import 'package:app_music/interface/celular/mini_player.dart';
+import 'package:app_music/interface/linhas_arvore.dart';
 import 'package:app_music/interface/visor.dart';
+import 'package:app_music/organizacao/organizacao.dart';
 import 'package:app_music/player/player_controller.dart';
 import 'package:app_music/preferencias/preferencias.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../aparelho_falso.dart';
 import '../leitor_falso.dart';
+import '../organizador_falso.dart';
 import '../player/motor_falso.dart';
 
 void main() {
@@ -19,6 +22,7 @@ void main() {
   const cartao = PastaDeMusica('/sd', noCartao: true);
   late AparelhoFalso aparelho;
   late LeitorFalso leitor;
+  late OrganizadorFalso organizador;
   late MotorFalso motor;
   late PreferenciasEmMemoria preferencias;
 
@@ -31,6 +35,7 @@ void main() {
       '/sd': ['Forro/'],
       '/sd/Forro': ['xote.mp3'],
     });
+    organizador = OrganizadorFalso(leitor);
     motor = MotorFalso();
     preferencias = PreferenciasEmMemoria();
   });
@@ -48,6 +53,7 @@ void main() {
           aparelhoProvider.overrideWithValue(aparelho),
           preferenciasProvider.overrideWithValue(preferencias),
           leitorPastasProvider.overrideWithValue(leitor),
+          organizadorProvider.overrideWithValue(organizador),
           motorProvider.overrideWithValue(motor),
           imagemProvider.overrideWithValue(
             ({required video}) => const SizedBox.expand(),
@@ -68,6 +74,20 @@ void main() {
   Future<void> tocarEm(WidgetTester tester, Finder oque) async {
     await tester.tap(oque);
     await tester.pumpAndSettle();
+  }
+
+  Future<void> menu(WidgetTester tester, String nome, String opcao) async {
+    await tocarEm(
+      tester,
+      find.descendant(
+        of: find.ancestor(
+          of: naArvore(nome),
+          matching: find.byType(LinhaDeItem),
+        ),
+        matching: find.byIcon(Icons.more_vert),
+      ),
+    );
+    await tocarEm(tester, find.text(opcao));
   }
 
   Future<void> voltar(WidgetTester tester) async {
@@ -143,6 +163,29 @@ void main() {
     await voltar(tester);
     expect(aparelho.minimizado, 1);
     expect(motor.tocando, isTrue);
+  });
+
+  testWidgets('renomear abre uma janela, sem a extensão para mexer', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await menu(tester, 'solta.mp3', 'Renomear');
+    final campo = find.byType(TextField);
+    expect(tester.widget<TextField>(campo).controller!.text, 'solta');
+
+    await tester.enterText(campo, 'a?b');
+    await tocarEm(tester, find.widgetWithText(FilledButton, 'Renomear'));
+    expect(find.textContaining('não pode ter'), findsOneWidget);
+    expect(organizador.pedidos, isEmpty);
+
+    // O teclado do celular deixa um espaço no final.
+    await tester.enterText(campo, 'Não é ilusão ');
+    await tocarEm(tester, find.widgetWithText(FilledButton, 'Renomear'));
+    expect(naArvore('Não é ilusão.mp3'), findsOneWidget);
+    expect(aparelho.avisados, hasLength(1));
+
+    await tocarEm(tester, find.text('Desfazer'));
+    expect(naArvore('solta.mp3'), findsOneWidget);
   });
 
   testWidgets('celular e cartão não podem ser renomeados nem movidos', (
