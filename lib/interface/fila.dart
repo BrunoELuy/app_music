@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../arquivos/aparelho.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/item_arquivo.dart';
 import '../player/estado_player.dart';
@@ -9,8 +10,6 @@ import '../player/player_controller.dart';
 import 'avisos.dart';
 import 'dica.dart';
 import 'menu.dart';
-
-const _alturaFaixa = 48.0;
 
 class Fila extends ConsumerStatefulWidget {
   const Fila({super.key});
@@ -21,6 +20,8 @@ class Fila extends ConsumerStatefulWidget {
 
 class _FilaState extends ConsumerState<Fila> {
   final _rolagem = ScrollController();
+  late final bool _toque = ref.read(toqueProvider);
+  late final double _alturaFaixa = _toque ? 60 : 48;
 
   @override
   void initState() {
@@ -88,6 +89,15 @@ class _FilaState extends ConsumerState<Fila> {
     }
   }
 
+  /// Com o dedo, é preciso segurar: o movimento direto rola a lista.
+  Widget _arrastavel(Key chave, int indice, Widget linha) => _toque
+      ? ReorderableDelayedDragStartListener(
+          key: chave,
+          index: indice,
+          child: linha,
+        )
+      : ReorderableDragStartListener(key: chave, index: indice, child: linha);
+
   @override
   Widget build(BuildContext context) {
     final player = ref.read(playerProvider.notifier);
@@ -143,7 +153,9 @@ class _FilaState extends ConsumerState<Fila> {
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
-                    'Clique em uma música para tocar.',
+                    _toque
+                        ? 'Toque em uma música na tela Pastas.'
+                        : 'Clique em uma música para tocar.',
                     style: TextStyle(
                       fontSize: 16,
                       color: cores.onSurfaceVariant,
@@ -159,10 +171,11 @@ class _FilaState extends ConsumerState<Fila> {
                       player.mover(fila[de].id, para > de ? para - 1 : para),
                   itemBuilder: (context, i) {
                     final faixa = fila[i];
-                    return ReorderableDragStartListener(
-                      key: ValueKey(faixa.id),
-                      index: i,
-                      child: _LinhaDaFila(
+                    return _arrastavel(
+                      ValueKey(faixa.id),
+                      i,
+                      _LinhaDaFila(
+                        toque: _toque,
                         faixa: faixa,
                         atual: faixa.id == idAtual,
                         tocando: tocando,
@@ -206,6 +219,7 @@ class _FilaState extends ConsumerState<Fila> {
 
 class _LinhaDaFila extends StatelessWidget {
   const _LinhaDaFila({
+    required this.toque,
     required this.faixa,
     required this.atual,
     required this.tocando,
@@ -214,6 +228,7 @@ class _LinhaDaFila extends StatelessWidget {
     required this.opcoes,
   });
 
+  final bool toque;
   final FaixaFila faixa;
   final bool atual;
   final bool tocando;
@@ -279,20 +294,22 @@ class _LinhaDaFila extends StatelessWidget {
                     ],
                   ),
                 ),
-                Dica(
-                  texto: 'Remover da fila',
-                  child: IconButton(
-                    iconSize: 22,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 36,
-                      height: 36,
+                // No celular falta espaço, e o menu também remove.
+                if (!toque)
+                  Dica(
+                    texto: 'Remover da fila',
+                    child: IconButton(
+                      iconSize: 22,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 36,
+                        height: 36,
+                      ),
+                      icon: const Icon(Icons.close),
+                      onPressed: aoRemover,
                     ),
-                    icon: const Icon(Icons.close),
-                    onPressed: aoRemover,
                   ),
-                ),
-                BotaoMenu(opcoes: opcoes),
+                BotaoMenu(opcoes: opcoes, tamanho: toque ? 48 : 36),
               ],
             ),
           ),
