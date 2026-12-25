@@ -1,13 +1,15 @@
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'motor.dart';
 import 'player_controller.dart';
+import 'som_do_aparelho.dart';
 
 final segundoPlanoProvider = Provider<SegundoPlano>(SegundoPlano.new);
 
 /// Liga o player ao Android: tocar com a tela apagada, notificação, tela de
-/// bloqueio e botões do fone.
+/// bloqueio, botões do fone e ligações.
 class SegundoPlano extends BaseAudioHandler {
   SegundoPlano(this._ref);
 
@@ -17,8 +19,12 @@ class SegundoPlano extends BaseAudioHandler {
   /// Sem notificação: ainda não tocou.
   bool _descansando = true;
 
+  /// A música parou por causa de uma ligação e volta sozinha depois dela.
+  bool _retomar = false;
+
   PlayerController get _player => _ref.read(playerProvider.notifier);
   Motor get _motor => _ref.read(motorProvider);
+  SomDoAparelho get _som => _ref.read(somDoAparelhoProvider);
   bool get _tocando => _ref.read(playerProvider).tocando;
 
   /// Só depois da permissão: antes dela, a fila gravada não abriria.
@@ -27,7 +33,16 @@ class SegundoPlano extends BaseAudioHandler {
     _ligado = true;
     final motor = _motor;
     motor.progresso.addListener(_aoAndar);
-    _ref.onDispose(() => motor.progresso.removeListener(_aoAndar));
+    final avisos = [
+      _som.interrupcoes.listen(_aoInterromper),
+      _som.foneDesconectado.listen((_) => pause()),
+    ];
+    _ref.onDispose(() {
+      motor.progresso.removeListener(_aoAndar);
+      for (final aviso in avisos) {
+        aviso.cancel();
+      }
+    });
     _ref.listen(playerProvider, (antes, agora) {
       if (agora.tocando != (antes?.tocando ?? false)) {
         if (agora.tocando) _aoTocar();
@@ -36,9 +51,32 @@ class SegundoPlano extends BaseAudioHandler {
     }, fireImmediately: true);
   }
 
-  void _aoTocar() {
+  Future<void> _aoTocar() async {
     _descansando = false;
+    _retomar = false;
+    // O serviço precisa estar na frente antes de pedir o som (Android 17).
     _publicar();
+    bool pode;
+    try {
+      pode = await _som.pedir();
+    } catch (erro) {
+      debugPrint('Falha ao pedir o som: $erro');
+      pode = true;
+    }
+    if (!pode) await pause();
+  }
+
+  Future<void> _aoInterromper(Interrupcao interrupcao) async {
+    switch (interrupcao) {
+      case Interrupcao.comecou:
+        if (!_tocando) return;
+        await pause();
+        _retomar = true;
+      case Interrupcao.comecouDeVez:
+        await pause();
+      case Interrupcao.terminou:
+        if (_retomar) await play();
+    }
   }
 
   /// O Android conta o tempo sozinho enquanto toca. Só é preciso avisar quando
@@ -97,6 +135,7 @@ class SegundoPlano extends BaseAudioHandler {
 
   @override
   Future<void> pause() async {
+    _retomar = false;
     if (_tocando) await _player.alternar();
   }
 
@@ -115,5 +154,6 @@ class SegundoPlano extends BaseAudioHandler {
     await pause();
     _descansando = true;
     _publicar();
+    await _som.soltar();
   }
 }

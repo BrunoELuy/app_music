@@ -10,6 +10,7 @@ import 'package:app_music/interface/visor.dart';
 import 'package:app_music/organizacao/organizacao.dart';
 import 'package:app_music/player/motor.dart';
 import 'package:app_music/player/player_controller.dart';
+import 'package:app_music/player/som_do_aparelho.dart';
 import 'package:app_music/preferencias/preferencias.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ import '../aparelho_falso.dart';
 import '../leitor_falso.dart';
 import '../organizador_falso.dart';
 import '../player/motor_falso.dart';
+import '../player/som_falso.dart';
 
 void main() {
   const celular = PastaDeMusica('/cel', noCartao: false);
@@ -59,6 +61,7 @@ void main() {
       ProviderScope(
         overrides: [
           aparelhoProvider.overrideWithValue(aparelho),
+          somDoAparelhoProvider.overrideWithValue(SomFalso()),
           preferenciasProvider.overrideWithValue(preferencias),
           leitorPastasProvider.overrideWithValue(leitor),
           organizadorProvider.overrideWithValue(organizador),

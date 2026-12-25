@@ -1,18 +1,22 @@
 import 'package:app_music/player/player_controller.dart';
 import 'package:app_music/player/segundo_plano.dart';
+import 'package:app_music/player/som_do_aparelho.dart';
 import 'package:app_music/preferencias/preferencias.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'motor_falso.dart';
+import 'som_falso.dart';
 
 void main() {
   late MotorFalso motor;
+  late SomFalso som;
   late SegundoPlano segundoPlano;
 
   setUp(() {
     motor = MotorFalso();
+    som = SomFalso();
   });
 
   Future<ProviderContainer> criar() async {
@@ -24,6 +28,7 @@ void main() {
             ..faixaAtual = 0,
         ),
         motorProvider.overrideWithValue(motor),
+        somDoAparelhoProvider.overrideWithValue(som),
       ],
     );
     c.listen(playerProvider, (_, _) {});
@@ -37,6 +42,7 @@ void main() {
   test('com a fila em pausa ao abrir, não mostra notificação', () async {
     await criar();
     expect(estado().processingState, AudioProcessingState.idle);
+    expect(som.pedidos, 0);
   });
 
   test('tocar mostra a notificação com nome e duração', () async {
@@ -44,6 +50,7 @@ void main() {
     await segundoPlano.play();
     await pumpEventQueue();
     expect(motor.tocando, isTrue);
+    expect(som.pedidos, 1);
     expect(estado().playing, isTrue);
     expect(estado().processingState, AudioProcessingState.ready);
     expect(estado().controls, contains(MediaControl.pause));
@@ -71,5 +78,65 @@ void main() {
     await segundoPlano.pause();
     expect(c.read(playerProvider).tocando, isFalse);
     expect(estado().controls, contains(MediaControl.play));
+  });
+
+  test('uma ligação pausa, e a música volta depois', () async {
+    await criar();
+    await segundoPlano.play();
+    som.interrupcao.add(Interrupcao.comecou);
+    await pumpEventQueue();
+    expect(motor.tocando, isFalse);
+
+    som.interrupcao.add(Interrupcao.terminou);
+    await pumpEventQueue();
+    expect(motor.tocando, isTrue);
+  });
+
+  test('uma ligação não faz tocar o que estava em pausa', () async {
+    await criar();
+    await segundoPlano.play();
+    await segundoPlano.pause();
+    som.interrupcao
+      ..add(Interrupcao.comecou)
+      ..add(Interrupcao.terminou);
+    await pumpEventQueue();
+    expect(motor.tocando, isFalse);
+  });
+
+  test('pausar durante a ligação vale mais que o fim dela', () async {
+    await criar();
+    await segundoPlano.play();
+    som.interrupcao.add(Interrupcao.comecou);
+    await pumpEventQueue();
+    await segundoPlano.pause();
+    som.interrupcao.add(Interrupcao.terminou);
+    await pumpEventQueue();
+    expect(motor.tocando, isFalse);
+  });
+
+  test('outro aplicativo tocando pausa de vez', () async {
+    await criar();
+    await segundoPlano.play();
+    som.interrupcao
+      ..add(Interrupcao.comecouDeVez)
+      ..add(Interrupcao.terminou);
+    await pumpEventQueue();
+    expect(motor.tocando, isFalse);
+  });
+
+  test('desconectar o fone pausa', () async {
+    await criar();
+    await segundoPlano.play();
+    som.fone.add(null);
+    await pumpEventQueue();
+    expect(motor.tocando, isFalse);
+  });
+
+  test('durante uma ligação, não começa a tocar', () async {
+    await criar();
+    som.livre = false;
+    await segundoPlano.play();
+    await pumpEventQueue();
+    expect(motor.tocando, isFalse);
   });
 }
