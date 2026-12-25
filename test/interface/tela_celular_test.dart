@@ -44,10 +44,13 @@ void main() {
   Future<void> abrir(
     WidgetTester tester, {
     Size tela = const Size(400, 850),
+    double letra = 1,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = tela;
+    tester.platformDispatcher.textScaleFactorTestValue = letra;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -271,5 +274,22 @@ void main() {
     await tocarEm(tester, find.text('Ir para o local'));
     expect(emPastas(tester), isTrue);
     expect(naArvore('roda.mp3'), findsOneWidget);
+  });
+
+  testWidgets('cabe em telas pequenas e com letra grande', (tester) async {
+    aparelho.pastas = [celular, cartao];
+    for (final (tela, letra) in [
+      (const Size(320, 480), 1.0),
+      (const Size(360, 640), 1.3),
+      (const Size(400, 850), 2.0),
+    ]) {
+      preferencias = PreferenciasEmMemoria();
+      await tester.pumpWidget(const SizedBox());
+      await abrir(tester, tela: tela, letra: letra);
+      await tocarEm(tester, find.byType(LinhaDeItem).at(3));
+      await tocarEm(tester, find.byIcon(Icons.play_circle_outline).last);
+      await tocarEm(tester, find.byIcon(Icons.folder_outlined).last);
+      expect(tester.takeException(), isNull, reason: '$tela, letra $letra');
+    }
   });
 }

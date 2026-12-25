@@ -23,6 +23,7 @@ class _FilaState extends ConsumerState<Fila> {
   final _rolagem = ScrollController();
   late final bool _toque = ref.read(toqueProvider);
   late final double _alturaFaixa = _toque ? 60 : 48;
+  double? _alturaVista;
 
   @override
   void initState() {
@@ -35,6 +36,16 @@ class _FilaState extends ConsumerState<Fila> {
   void dispose() {
     _rolagem.dispose();
     super.dispose();
+  }
+
+  /// No celular, a altura da lista muda ao abrir e ao voltar da tela cheia.
+  bool _aoMudarMedidas(ScrollMetricsNotification aviso) {
+    final altura = aviso.metrics.viewportDimension;
+    if (_toque && altura != _alturaVista) {
+      _alturaVista = altura;
+      _mostrarAtual();
+    }
+    return false;
   }
 
   /// Rola só se a faixa atual estiver fora da parte visível.
@@ -170,54 +181,57 @@ class _FilaState extends ConsumerState<Fila> {
                     ),
                   ),
                 )
-              : ReorderableListView.builder(
-                  scrollController: _rolagem,
-                  buildDefaultDragHandles: false,
-                  itemExtent: _alturaFaixa,
-                  itemCount: fila.length,
-                  onReorder: (de, para) =>
-                      player.mover(fila[de].id, para > de ? para - 1 : para),
-                  itemBuilder: (context, i) {
-                    final faixa = fila[i];
-                    return _arrastavel(
-                      ValueKey(faixa.id),
-                      i,
-                      _LinhaDaFila(
-                        toque: _toque,
-                        faixa: faixa,
-                        atual: faixa.id == idAtual,
-                        tocando: tocando,
-                        aoClicar: () => player.tocarFaixa(faixa.id),
-                        aoRemover: () => player.remover(faixa.id),
-                        opcoes: () => [
-                          OpcaoMenu(
-                            Icons.my_location,
-                            'Ir para o local',
-                            () => _irParaLocal(faixa.item),
-                          ),
-                          OpcaoMenu(
-                            Icons.vertical_align_top,
-                            'Mover para o início',
-                            i == 0
-                                ? null
-                                : () => player.moverParaInicio(faixa.id),
-                          ),
-                          OpcaoMenu(
-                            Icons.vertical_align_bottom,
-                            'Mover para o final',
-                            i == fila.length - 1
-                                ? null
-                                : () => player.moverParaFinal(faixa.id),
-                          ),
-                          OpcaoMenu(
-                            Icons.close,
-                            'Remover da fila',
-                            () => player.remover(faixa.id),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+              : NotificationListener<ScrollMetricsNotification>(
+                  onNotification: _aoMudarMedidas,
+                  child: ReorderableListView.builder(
+                    scrollController: _rolagem,
+                    buildDefaultDragHandles: false,
+                    itemExtent: _alturaFaixa,
+                    itemCount: fila.length,
+                    onReorder: (de, para) =>
+                        player.mover(fila[de].id, para > de ? para - 1 : para),
+                    itemBuilder: (context, i) {
+                      final faixa = fila[i];
+                      return _arrastavel(
+                        ValueKey(faixa.id),
+                        i,
+                        _LinhaDaFila(
+                          toque: _toque,
+                          faixa: faixa,
+                          atual: faixa.id == idAtual,
+                          tocando: tocando,
+                          aoClicar: () => player.tocarFaixa(faixa.id),
+                          aoRemover: () => player.remover(faixa.id),
+                          opcoes: () => [
+                            OpcaoMenu(
+                              Icons.my_location,
+                              'Ir para o local',
+                              () => _irParaLocal(faixa.item),
+                            ),
+                            OpcaoMenu(
+                              Icons.vertical_align_top,
+                              'Mover para o início',
+                              i == 0
+                                  ? null
+                                  : () => player.moverParaInicio(faixa.id),
+                            ),
+                            OpcaoMenu(
+                              Icons.vertical_align_bottom,
+                              'Mover para o final',
+                              i == fila.length - 1
+                                  ? null
+                                  : () => player.moverParaFinal(faixa.id),
+                            ),
+                            OpcaoMenu(
+                              Icons.close,
+                              'Remover da fila',
+                              () => player.remover(faixa.id),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
         ),
       ],
