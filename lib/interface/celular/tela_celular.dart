@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../arquivos/aparelho.dart';
 import '../../arquivos/arvore_controller.dart';
 import '../../arquivos/estado_arvore.dart';
 import '../aba.dart';
@@ -17,34 +18,47 @@ class TelaCelular extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final aba = ref.watch(abaProvider);
+    final aparelho = ref.watch(aparelhoProvider);
     void abrir(Aba aba) => ref.read(abaProvider.notifier).abrir(aba);
 
-    return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(
-          index: aba.index,
-          sizing: StackFit.expand,
-          children: const [_Pastas(), PainelPlayer()],
+    return PopScope(
+      // O botão voltar nunca fecha o aplicativo, para a música não parar.
+      canPop: aparelho == null,
+      onPopInvokedWithResult: (saiu, _) {
+        if (saiu) return;
+        if (aba == Aba.tocando) {
+          abrir(Aba.pastas);
+        } else {
+          aparelho?.minimizar();
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: IndexedStack(
+            index: aba.index,
+            sizing: StackFit.expand,
+            children: const [_Pastas(), PainelPlayer()],
+          ),
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        height: 64,
-        selectedIndex: aba.index,
-        onDestinationSelected: (i) => abrir(Aba.values[i]),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: 'Pastas',
-            tooltip: '',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.play_circle_outline),
-            selectedIcon: Icon(Icons.play_circle),
-            label: 'Tocando',
-            tooltip: '',
-          ),
-        ],
+        bottomNavigationBar: NavigationBar(
+          height: 64,
+          selectedIndex: aba.index,
+          onDestinationSelected: (i) => abrir(Aba.values[i]),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.folder_outlined),
+              selectedIcon: Icon(Icons.folder),
+              label: 'Pastas',
+              tooltip: '',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.play_circle_outline),
+              selectedIcon: Icon(Icons.play_circle),
+              label: 'Tocando',
+              tooltip: '',
+            ),
+          ],
+        ),
       ),
     );
   }

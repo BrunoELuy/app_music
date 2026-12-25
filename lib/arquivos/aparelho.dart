@@ -27,6 +27,9 @@ abstract interface class Aparelho {
 
   /// Faz os outros players verem o que mudou nestes caminhos.
   Future<void> avisarMudanca(List<String> caminhos);
+
+  /// Sai da frente sem fechar o aplicativo.
+  Future<void> minimizar();
 }
 
 class AparelhoAndroid implements Aparelho {
@@ -59,4 +62,7 @@ class AparelhoAndroid implements Aparelho {
   @override
   Future<void> avisarMudanca(List<String> caminhos) =>
       _canal.invokeMethod('avisarMudanca', caminhos);
+
+  @override
+  Future<void> minimizar() => _canal.invokeMethod('minimizar');
 }

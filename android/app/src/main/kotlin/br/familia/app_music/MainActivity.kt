@@ -32,6 +32,7 @@ class MainActivity : FlutterActivity() {
                         )
                         resposta.success(null)
                     }
+                    "minimizar" -> resposta.success(moveTaskToBack(true))
                     else -> resposta.notImplemented()
                 }
             }

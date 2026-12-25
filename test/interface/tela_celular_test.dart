@@ -69,6 +69,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> voltar(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
   bool emPastas(WidgetTester tester) =>
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex ==
       0;
@@ -116,5 +121,26 @@ void main() {
     await tocarEm(tester, noMini(find.text('solta')));
     expect(emPastas(tester), isFalse);
     expect(find.text('Fila (1)'), findsOneWidget);
+  });
+
+  testWidgets('voltar fecha o que está aberto e nunca para a música', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await tocarEm(tester, naArvore('solta.mp3'));
+
+    await tocarEm(tester, find.byIcon(Icons.more_vert).first);
+    expect(find.text('Renomear'), findsOneWidget);
+    await voltar(tester);
+    expect(find.text('Renomear'), findsNothing);
+
+    await tocarEm(tester, find.text('Tocando'));
+    await voltar(tester);
+    expect(emPastas(tester), isTrue);
+    expect(aparelho.minimizado, 0);
+
+    await voltar(tester);
+    expect(aparelho.minimizado, 1);
+    expect(motor.tocando, isTrue);
   });
 }

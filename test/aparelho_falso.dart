@@ -7,6 +7,7 @@ class AparelhoFalso implements Aparelho {
   bool liberado;
   List<PastaDeMusica> pastas;
   int pedidos = 0;
+  int minimizado = 0;
   final avisados = <List<String>>[];
 
   /// Erro para a próxima chamada, qualquer que seja.
@@ -39,4 +40,7 @@ class AparelhoFalso implements Aparelho {
     _talvezFalhar();
     avisados.add(caminhos);
   }
+
+  @override
+  Future<void> minimizar() async => minimizado++;
 }
