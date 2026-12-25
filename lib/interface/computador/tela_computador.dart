@@ -8,10 +8,10 @@ import '../../preferencias/preferencias.dart';
 import '../../player/player_controller.dart';
 import '../arvore_pastas.dart';
 import '../dica.dart';
+import '../painel_player.dart';
 import '../seletor_pasta.dart';
 import '../textos.dart';
 import 'painel_dividido.dart';
-import 'painel_player.dart';
 
 class TelaComputador extends ConsumerWidget {
   const TelaComputador({super.key});
