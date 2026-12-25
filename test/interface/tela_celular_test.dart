@@ -188,6 +188,32 @@ void main() {
     expect(naArvore('solta.mp3'), findsOneWidget);
   });
 
+  testWidgets('mover do celular para o cartão pelo seletor', (tester) async {
+    aparelho.pastas = [celular, cartao];
+    await abrir(tester);
+    await menu(tester, 'solta.mp3', 'Mover para...');
+    expect(find.text('Já está nesta pasta'), findsOneWidget);
+
+    await tocarEm(tester, find.byIcon(Icons.arrow_back));
+    final mover = find.widgetWithText(FilledButton, 'Mover para cá');
+    expect(tester.widget<FilledButton>(mover).onPressed, isNull);
+
+    await tocarEm(tester, find.text('Cartão de memória'));
+    await tocarEm(tester, find.text('Forro'));
+    await tocarEm(tester, mover);
+    expect(organizador.pedidos, [('/cel/solta.mp3', '/sd/Forro/solta.mp3')]);
+    expect(find.textContaining('agora está em'), findsOneWidget);
+  });
+
+  testWidgets('uma pasta não aparece como destino dela mesma', (tester) async {
+    await abrir(tester);
+    await menu(tester, 'Rock', 'Mover para...');
+    expect(find.widgetWithText(ListTile, 'Samba'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Rock'), findsNothing);
+    await voltar(tester);
+    expect(organizador.pedidos, isEmpty);
+  });
+
   testWidgets('celular e cartão não podem ser renomeados nem movidos', (
     tester,
   ) async {

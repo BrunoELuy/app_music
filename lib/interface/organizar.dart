@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../arquivos/aparelho.dart';
 import '../arquivos/item_arquivo.dart';
 import '../arquivos/organizador.dart';
 import '../organizacao/organizacao.dart';
 import 'avisos.dart';
+import 'celular/escolher_pasta.dart';
 import 'seletor_pasta.dart';
 import 'textos.dart';
 
@@ -41,12 +43,16 @@ Future<void> escolherOndeMover(
   WidgetRef ref,
   ItemArquivo item,
 ) async {
-  final pasta = await escolherPasta(
-    ScaffoldMessenger.of(context),
-    ref.read(seletorPastaProvider),
-    pastaInicial: p.dirname(item.caminho),
-    botao: 'Mover para cá',
-  );
+  // A janela de pastas do Android não dá o caminho no disco.
+  final escolha = ref.read(aparelhoProvider) != null
+      ? escolherPastaNoCelular(context, item)
+      : escolherPasta(
+          ScaffoldMessenger.of(context),
+          ref.read(seletorPastaProvider),
+          pastaInicial: p.dirname(item.caminho),
+          botao: 'Mover para cá',
+        );
+  final pasta = await escolha;
   if (pasta == null || !context.mounted) return;
   await moverItem(context, ref, item, pasta);
 }
