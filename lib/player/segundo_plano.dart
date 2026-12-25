@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,9 @@ import 'som_do_aparelho.dart';
 
 final segundoPlanoProvider = Provider<SegundoPlano>(SegundoPlano.new);
 
+/// Depois deste tempo em pausa, a notificação some e o celular pode descansar.
+const tempoParaDesligar = Duration(minutes: 10);
+
 /// Liga o player ao Android: tocar com a tela apagada, notificação, tela de
 /// bloqueio, botões do fone e ligações.
 class SegundoPlano extends BaseAudioHandler {
@@ -16,11 +21,12 @@ class SegundoPlano extends BaseAudioHandler {
   final Ref _ref;
   bool _ligado = false;
 
-  /// Sem notificação: ainda não tocou.
+  /// Sem notificação: ainda não tocou ou está em pausa há muito tempo.
   bool _descansando = true;
 
   /// A música parou por causa de uma ligação e volta sozinha depois dela.
   bool _retomar = false;
+  Timer? _descansar;
 
   PlayerController get _player => _ref.read(playerProvider.notifier);
   Motor get _motor => _ref.read(motorProvider);
@@ -39,19 +45,21 @@ class SegundoPlano extends BaseAudioHandler {
     ];
     _ref.onDispose(() {
       motor.progresso.removeListener(_aoAndar);
+      _descansar?.cancel();
       for (final aviso in avisos) {
         aviso.cancel();
       }
     });
     _ref.listen(playerProvider, (antes, agora) {
       if (agora.tocando != (antes?.tocando ?? false)) {
-        if (agora.tocando) _aoTocar();
+        agora.tocando ? _aoTocar() : _aoPausar();
       }
       _publicar();
     }, fireImmediately: true);
   }
 
   Future<void> _aoTocar() async {
+    _descansar?.cancel();
     _descansando = false;
     _retomar = false;
     // O serviço precisa estar na frente antes de pedir o som (Android 17).
@@ -64,6 +72,11 @@ class SegundoPlano extends BaseAudioHandler {
       pode = true;
     }
     if (!pode) await pause();
+  }
+
+  void _aoPausar() {
+    _descansar?.cancel();
+    if (!_descansando) _descansar = Timer(tempoParaDesligar, stop);
   }
 
   Future<void> _aoInterromper(Interrupcao interrupcao) async {
@@ -152,8 +165,16 @@ class SegundoPlano extends BaseAudioHandler {
   @override
   Future<void> stop() async {
     await pause();
+    _descansar?.cancel();
     _descansando = true;
     _publicar();
     await _som.soltar();
+  }
+
+  /// A pessoa tirou o aplicativo da lista de recentes. Se está tocando, a
+  /// música continua.
+  @override
+  Future<void> onTaskRemoved() async {
+    if (!_tocando) await stop();
   }
 }

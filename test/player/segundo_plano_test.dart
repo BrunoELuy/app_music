@@ -139,4 +139,35 @@ void main() {
     await pumpEventQueue();
     expect(motor.tocando, isFalse);
   });
+
+  test('tirar dos recentes só para o que está em pausa', () async {
+    await criar();
+    await segundoPlano.play();
+    await segundoPlano.onTaskRemoved();
+    expect(motor.tocando, isTrue);
+
+    await segundoPlano.pause();
+    await segundoPlano.onTaskRemoved();
+    expect(estado().processingState, AudioProcessingState.idle);
+    expect(som.soltos, 1);
+  });
+
+  testWidgets('depois de muito tempo em pausa, a notificação some', (
+    tester,
+  ) async {
+    await tester.runAsync(criar);
+    await segundoPlano.play();
+    await tester.pump(const Duration(seconds: 1));
+    await segundoPlano.pause();
+    await tester.pump(tempoParaDesligar - const Duration(seconds: 5));
+    expect(estado().processingState, AudioProcessingState.ready);
+    await tester.pump(const Duration(seconds: 10));
+    expect(estado().processingState, AudioProcessingState.idle);
+
+    // A fila continua lá, e tocar traz a notificação de volta.
+    await segundoPlano.play();
+    await tester.pump(const Duration(seconds: 1));
+    expect(estado().processingState, AudioProcessingState.ready);
+    expect(motor.arquivo, '/m/a.mp3');
+  });
 }
