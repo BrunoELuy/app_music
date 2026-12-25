@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../arquivos/aparelho.dart';
 import '../player/motor.dart';
 import '../player/player_controller.dart';
 import 'textos.dart';
@@ -175,19 +176,21 @@ class _Volume extends ConsumerWidget {
           ),
           onPressed: player.alternarMudo,
         ),
-        SizedBox(
-          width: 140,
-          child: Semantics(
-            label: 'Volume',
-            child: Slider(
-              key: const Key('volume'),
-              max: 100,
-              value: mudo ? 0 : volume,
-              onChanged: player.definirVolume,
-              onChangeEnd: (_) => player.gravarVolume(),
+        // No celular, o volume é o dos botões do aparelho.
+        if (!ref.watch(toqueProvider))
+          SizedBox(
+            width: 140,
+            child: Semantics(
+              label: 'Volume',
+              child: Slider(
+                key: const Key('volume'),
+                max: 100,
+                value: mudo ? 0 : volume,
+                onChanged: player.definirVolume,
+                onChangeEnd: (_) => player.gravarVolume(),
+              ),
             ),
           ),
-        ),
       ],
     );
   }

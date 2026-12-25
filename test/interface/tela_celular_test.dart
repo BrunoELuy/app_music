@@ -148,6 +148,15 @@ void main() {
     expect(find.text('Fila (1)'), findsOneWidget);
   });
 
+  testWidgets('o volume é o do aparelho, mas o mudo continua', (tester) async {
+    await abrir(tester);
+    await tocarEm(tester, naArvore('solta.mp3'));
+    await tocarEm(tester, find.text('Tocando'));
+    expect(find.byType(Slider), findsOneWidget, reason: 'só a posição');
+    await tocarEm(tester, find.byTooltip('Mudo'));
+    expect(motor.volume, 0);
+  });
+
   testWidgets('voltar fecha o que está aberto e nunca para a música', (
     tester,
   ) async {
