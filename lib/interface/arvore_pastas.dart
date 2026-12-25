@@ -105,7 +105,9 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     }
     final estado = ref.read(arvoreProvider);
     for (final linha in estado.linhas) {
-      if (linha is LinhaItem && linha.item.caminho == estado.selecionado) {
+      if (linha is LinhaItem &&
+          !linha.principal &&
+          linha.item.caminho == estado.selecionado) {
         _comecarARenomear(linha.item);
         return true;
       }
@@ -151,6 +153,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     final item = arraste.data;
     final pasta = _pastaDaLinha(linhas, indice);
     final serve =
+        pasta != null &&
         !p.equals(pasta, p.dirname(item.caminho)) &&
         !(item.ehPasta && estaEm(item.caminho, pasta));
     if ((serve ? pasta : null) != _destino) {
@@ -167,9 +170,10 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   }
 
   /// A pasta que recebe o que for solto na linha [indice]: ela mesma, se for
-  /// uma pasta, ou a pasta onde a linha está. Fora das linhas, a principal.
-  String _pastaDaLinha(List<LinhaArvore> linhas, int indice) {
-    final raiz = ref.read(arvoreProvider).raiz!;
+  /// uma pasta, ou a pasta onde a linha está. Fora das linhas, a principal, se
+  /// for uma só.
+  String? _pastaDaLinha(List<LinhaArvore> linhas, int indice) {
+    final raiz = ref.read(arvoreProvider).raiz;
     if (indice < 0 || indice >= linhas.length) return raiz;
     final linha = linhas[indice];
     if (linha case LinhaItem(:final item) when item.ehPasta) {
@@ -255,19 +259,21 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
     );
   }
 
-  List<OpcaoMenu> _opcoes(ItemArquivo item) {
+  List<OpcaoMenu> _opcoes(ItemArquivo item, {required bool principal}) {
     final player = ref.read(playerProvider.notifier);
     final mudar = [
-      OpcaoMenu(
-        Icons.drive_file_rename_outline,
-        'Renomear',
-        () => _comecarARenomear(item),
-      ),
-      OpcaoMenu(
-        Icons.drive_file_move_outline,
-        'Mover para...',
-        () => escolherOndeMover(context, ref, item),
-      ),
+      if (!principal) ...[
+        OpcaoMenu(
+          Icons.drive_file_rename_outline,
+          'Renomear',
+          () => _comecarARenomear(item),
+        ),
+        OpcaoMenu(
+          Icons.drive_file_move_outline,
+          'Mover para...',
+          () => escolherOndeMover(context, ref, item),
+        ),
+      ],
     ];
     if (item.ehPasta) {
       return [
@@ -383,7 +389,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
           key: ValueKey(item.caminho),
           item: item,
           // Editando o nome, o mouse seleciona o texto.
-          ligado: item.caminho != _renomeando,
+          ligado: !linha.principal && item.caminho != _renomeando,
           aoTerminar: _soltarArraste,
           child: LinhaDeItem(
             linha: linha,
@@ -391,7 +397,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
             selecionada: item.caminho == selecionado,
             destinoDoArraste: item.caminho == _destino,
             aoClicar: () => _clicar(item),
-            opcoes: () => _opcoes(item),
+            opcoes: () => _opcoes(item, principal: linha.principal),
             toque: _toque,
             edicao: item.caminho == _renomeando
                 ? CampoNome(

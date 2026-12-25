@@ -145,6 +145,17 @@ void main() {
     expect(motor.tocando, isTrue);
   });
 
+  testWidgets('celular e cartão não podem ser renomeados nem movidos', (
+    tester,
+  ) async {
+    aparelho.pastas = [celular, cartao];
+    await abrir(tester);
+    await tocarEm(tester, find.byIcon(Icons.more_vert).first);
+    expect(find.text('Adicionar tudo à fila'), findsOneWidget);
+    expect(find.text('Renomear'), findsNothing);
+    expect(find.text('Mover para...'), findsNothing);
+  });
+
   testWidgets('atualizar percebe um cartão colocado', (tester) async {
     await abrir(tester);
     expect(find.text('Cartão de memória'), findsNothing);
