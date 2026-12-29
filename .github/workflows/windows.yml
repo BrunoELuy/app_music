@@ -1,0 +1,28 @@
+name: Windows
+
+on:
+  push:
+    branches: [main, 'fase-*']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gerar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.1
+          cache: true
+      - run: flutter build windows --release
+      - name: Criar o instalador
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\instalador\app_music.iss'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: App Music para Windows
+          path: build/instalador/Instalar App Music.exe
+          if-no-files-found: error
