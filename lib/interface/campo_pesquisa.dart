@@ -42,13 +42,20 @@ class _CampoPesquisaState extends ConsumerState<CampoPesquisa> {
         !(ModalRoute.isCurrentOf(context) ?? true)) {
       return false;
     }
+    _comecar();
+    return true;
+  }
+
+  Future<void> _comecar() async {
     ref.read(abaProvider.notifier).abrir(Aba.pastas);
+    // Enquanto a tela Pastas está escondida, o campo não recebe o teclado.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     _foco.requestFocus();
     _texto.selection = TextSelection(
       baseOffset: 0,
       extentOffset: _texto.text.length,
     );
-    return true;
   }
 
   @override
