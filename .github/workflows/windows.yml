@@ -50,3 +50,22 @@ jobs:
           name: App Music para Windows
           path: build/instalador/Instalar App Music.exe
           if-no-files-found: error
+
+  # Uma marca como v1.0.0 publica o instalador na página do projeto.
+  publicar:
+    if: github.ref_type == 'tag'
+    needs: gerar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: A marca precisa ser a versão do pubspec.yaml
+        run: grep -q "^version: ${GITHUB_REF_NAME#v}+" pubspec.yaml
+      - uses: actions/download-artifact@v8
+        with:
+          name: App Music para Windows
+      - run: gh release create "$GITHUB_REF_NAME" "Instalar App Music.exe" --title "App Music ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
