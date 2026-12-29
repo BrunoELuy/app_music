@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App Music: guia rápido</title>
+<style>
+  @page { size: A4; margin: 0 }
+  * { box-sizing: border-box }
+  body {
+    width: 210mm; height: 297mm; margin: 0 auto; padding: 11mm 13mm;
+    font: 11pt/1.36 "Segoe UI", sans-serif; color: #17211f;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  header { display: flex; align-items: center; gap: 5mm }
+  header img { width: 17mm }
+  h1 { margin: 0; font-size: 25pt; line-height: 1.25; color: #00695c }
+  header p { margin: 0; font-size: 12.5pt }
+  h2 { margin: 0 0 1.5mm; font-size: 14pt; line-height: 1.2; color: #00695c }
+  ol, ul { margin: 0; padding-left: 5.5mm }
+  li { margin-bottom: .8mm }
+  .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm }
+  .fotos { width: 152mm; margin: 0 auto; display: grid; grid-template-columns: 1fr 39mm; gap: 7mm; align-items: center }
+  .fotos img { width: 100%; display: block; border: 1px solid #9db5b0; border-radius: 1.5mm }
+  .fotos p { margin: 1mm 0 0; font-size: 10pt; text-align: center }
+  .calma { padding: 3mm 5mm; border-radius: 2mm; background: #dff3ee }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="../windows/runner/resources/app_icon.svg" alt="">
+  <div>
+    <h1>App Music</h1>
+    <p>Suas músicas e vídeos, organizados nas suas próprias pastas.</p>
+  </div>
+</header>
+
+<div class="dois">
+  <section>
+    <h2>Instalar no computador</h2>
+    <ol>
+      <li>Abra o arquivo <b>Instalar App Music</b>.</li>
+      <li>Se aparecer “O Windows protegeu o computador”, clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</li>
+      <li>Abra o <b>App Music</b> na área de trabalho e clique em <b>Selecionar pasta</b>.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Instalar no celular</h2>
+    <ol>
+      <li>Passe o arquivo <b>App Music.apk</b> para o celular e toque nele.</li>
+      <li>Se o celular pedir, permita instalar aplicativos dessa origem.</li>
+      <li>Abra o aplicativo e permita o <b>acesso a todos os arquivos</b>: é o que deixa renomear e mover músicas.</li>
+    </ol>
+  </section>
+</div>
+
+<div class="fotos">
+  <div><img src="computador.png" alt=""><p>No computador: pastas à esquerda, música e fila à direita</p></div>
+  <div><img src="celular.png" alt=""><p>No celular</p></div>
+</div>
+
+<div class="dois">
+  <section>
+    <h2>Ouvir</h2>
+    <ul>
+      <li>O <b>+</b> abre uma pasta e o <b>−</b> fecha.</li>
+      <li>Clique numa música para tocar na hora.</li>
+      <li>Nos <b>três pontinhos</b> da música, escolha <b>Tocar a seguir</b> ou <b>Adicionar à fila</b>.</li>
+      <li>Nos três pontinhos da pasta, <b>Adicionar tudo à fila</b>.</li>
+      <li>Na fila, arraste para mudar a ordem. Tirar da fila não apaga a música.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Organizar</h2>
+    <ul>
+      <li>Nos três pontinhos: <b>Renomear</b> ou <b>Mover para...</b></li>
+      <li>Também dá para <b>arrastar</b> a música até outra pasta. No celular, segure o dedo nela antes.</li>
+      <li>Errou? Clique em <b>Desfazer</b>, no aviso que aparece embaixo.</li>
+      <li>Copiou músicas novas e elas não apareceram? Clique na seta de <b>Atualizar</b>, no alto.</li>
+    </ul>
+  </section>
+</div>
+
+<div class="dois">
+  <section>
+    <h2>Pôr músicas no celular</h2>
+    <ol>
+      <li>Ligue o celular ao computador pelo cabo.</li>
+      <li>No celular, toque no aviso do USB e escolha <b>Transferência de arquivos</b>.</li>
+      <li>No computador, abra o celular e copie as músicas para a pasta <b>Music</b>.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>No celular</h2>
+    <ul>
+      <li>A música continua com a tela apagada.</li>
+      <li>Os botões ficam também na tela bloqueada.</li>
+      <li>Ela pausa se o fone sair ou se alguém ligar.</li>
+      <li>Para ver a fila, toque em <b>Tocando</b>, embaixo.</li>
+    </ul>
+  </section>
+</div>
+
+<div class="calma">
+  <b>Pode mexer sem medo.</b> O App Music não apaga músicas e nunca troca uma pela outra: se já existir uma com o mesmo nome, ele avisa e pergunta o que fazer. Ele toca arquivos <b>.mp3</b> e <b>.mp4</b>.
+</div>
+
+</body>
+</html>

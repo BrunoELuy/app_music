@@ -89,8 +89,10 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
+            // CompanyName e ProductName formam a pasta das preferências: mudar um
+            // deles faz o aplicativo esquecer a pasta e a fila de quem já usa.
             VALUE "CompanyName", "br.familia" "\0"
-            VALUE "FileDescription", "app_music" "\0"
+            VALUE "FileDescription", "App Music" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "app_music" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 br.familia. All rights reserved." "\0"

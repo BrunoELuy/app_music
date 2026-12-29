@@ -1,0 +1,24 @@
+name: Conferir
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  conferir:
+    # As regras de nomes e de arquivos mudam de um sistema para o outro.
+    strategy:
+      fail-fast: false
+      matrix:
+        maquina: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.maquina }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.1
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub

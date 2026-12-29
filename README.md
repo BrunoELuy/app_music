@@ -1,6 +1,7 @@
-# app_music
+# App Music
 
 Gerenciador e player de música por pastas, para uso pessoal da família.
+Como usar: [guia de uma página](guia/guia.html), feito para imprimir em A4.
 As regras do projeto e as fases estão em [ESPECIFICACAO.md](ESPECIFICACAO.md).
 
 ## Rodar
@@ -16,10 +17,6 @@ No celular (Android 11 ou mais novo), ligado por USB com a depuração ativada:
 
     flutter run --release
 
-Para gerar o arquivo de instalação:
-
-    flutter build apk --release --target-platform android-arm64
-
 Na primeira abertura, o aplicativo pede acesso a todos os arquivos, para poder
 renomear e mover músicas copiadas pelo computador. As músicas ficam na pasta
 `Music` do celular ou do cartão de memória.
@@ -27,6 +24,26 @@ renomear e mover músicas copiadas pelo computador. As músicas ficam na pasta
 No emulador do Android, os vídeos e as capas não aparecem, só o som: ele não
 aceita a saída de vídeo do libmpv. Em nenhum Android aparecem capas em PNG,
 porque o libmpv do `media_kit` vem sem o leitor delas; a música toca igual.
+
+## Entregar uma versão
+
+1. Aumente a versão no `pubspec.yaml`, inclusive o número depois do `+`: o
+   Android só atualiza se ele crescer.
+2. Celular: gere o APK neste computador, onde está a chave de assinatura. Ele
+   sai em `build/app/outputs/flutter-apk`.
+
+       flutter build apk --release --target-platform android-arm64
+
+3. Windows: o GitHub Actions gera o instalador a cada envio e o publica quando
+   recebe uma marca com a mesma versão:
+
+       git tag v1.0.0
+       git push origin v1.0.0
+
+O endereço e a senha da chave ficam em `android/key.properties`, que nunca vai
+para o repositório. Guarde uma cópia da chave e desse arquivo fora do
+computador: sem eles, só dá para atualizar o aplicativo desinstalando antes.
+Sem o arquivo, o APK sai com a assinatura de desenvolvimento, só para testes.
 
 ## Conferir
 
@@ -45,3 +62,5 @@ porque o libmpv do `media_kit` vem sem o leitor delas; a música toca igual.
   `celular`
 - `android/.../MainActivity.kt`: o que só o Android sabe fazer, chamado por
   `lib/arquivos/aparelho.dart`
+- `windows/instalador`: instalador do Windows, feito com o Inno Setup
+- `guia`: o guia da família; as fotos usam músicas inventadas

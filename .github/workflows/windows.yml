@@ -1,0 +1,72 @@
+name: Windows
+
+on:
+  push:
+    branches: [main, 'fase-*']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gerar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.1
+          cache: true
+      - run: flutter build windows --release
+      - name: Criar o instalador
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows\instalador\app_music.iss'
+      - name: Instalar, abrir e desinstalar
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Rodar($programa) {
+            $p = Start-Process $programa '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+            if ($p.ExitCode) { throw "$programa saiu com $($p.ExitCode)" }
+          }
+          $pasta = "$env:LOCALAPPDATA\Programs\App Music"
+          $atalho = "$([Environment]::GetFolderPath('Desktop'))\App Music.lnk"
+          Rodar 'build\instalador\Instalar App Music.exe'
+          if (-not (Test-Path $atalho)) { throw 'Faltou o atalho' }
+
+          $app = Start-Process "$pasta\app_music.exe" -PassThru
+          Start-Sleep 15
+          $app.Refresh()
+          if ($app.HasExited) { throw "O aplicativo fechou com $($app.ExitCode)" }
+          if ($app.MainWindowTitle -ne 'App Music') { throw "Janela: '$($app.MainWindowTitle)'" }
+          Stop-Process $app
+          $app.WaitForExit()
+
+          Rodar "$pasta\unins000.exe"
+          Start-Sleep 5
+          if (Test-Path "$pasta\app_music.exe") { throw 'Não desinstalou' }
+          if (Test-Path $atalho) { throw 'Sobrou o atalho' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: App Music para Windows
+          path: build/instalador/Instalar App Music.exe
+          if-no-files-found: error
+
+  # Uma marca como v1.0.0 publica o instalador na página do projeto.
+  publicar:
+    if: github.ref_type == 'tag'
+    needs: gerar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: A marca precisa ser a versão do pubspec.yaml
+        run: |
+          grep -q "^version: ${GITHUB_REF_NAME#v}+" pubspec.yaml
+      - uses: actions/download-artifact@v8
+        with:
+          name: App Music para Windows
+      - run: gh release create "$GITHUB_REF_NAME" "Instalar App Music.exe" --title "App Music ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
