@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import '../arquivos/aparelho.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/item_arquivo.dart';
+import '../pesquisa/pesquisa_controller.dart';
 import 'aba.dart';
 import 'avisos.dart';
 
@@ -20,6 +21,7 @@ Future<void> irParaLocal(
   if (!context.mounted) return;
   switch (resultado) {
     case ResultadoLocalizar.achou:
+      ref.read(pesquisaProvider.notifier).limpar();
       ref.read(abaProvider.notifier).abrir(Aba.pastas);
     case ResultadoLocalizar.cancelado:
       return;
