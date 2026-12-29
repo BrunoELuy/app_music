@@ -1,3 +1,5 @@
+import 'simplificar.dart';
+
 /// Ordem natural de nomes: "2" vem antes de "10", sem diferenciar maiúsculas
 /// nem acentos ("Água" fica junto do A).
 class ChaveNatural implements Comparable<ChaveNatural> {
@@ -10,29 +12,9 @@ class ChaveNatural implements Comparable<ChaveNatural> {
   static final _zerosAEsquerda = RegExp(r'^0+(?=[0-9])');
 
   static List<_Parte> _separar(String nome) => [
-    for (final trecho in _numeroOuTexto.allMatches(_simplificar(nome)))
+    for (final trecho in _numeroOuTexto.allMatches(simplificar(nome)))
       _Parte(trecho[0]!),
   ];
-
-  static const _semAcento = {
-    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', //
-    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
-    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
-    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
-    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
-    'ç': 'c', 'ñ': 'n',
-  };
-
-  static String _simplificar(String nome) {
-    final saida = StringBuffer();
-    for (final codigo in nome.toLowerCase().runes) {
-      // Acentos separados da letra, comuns em arquivos vindos de um Mac.
-      if (codigo >= 0x300 && codigo <= 0x36f) continue;
-      final letra = String.fromCharCode(codigo);
-      saida.write(_semAcento[letra] ?? letra);
-    }
-    return saida.toString();
-  }
 
   @override
   int compareTo(ChaveNatural outra) {
