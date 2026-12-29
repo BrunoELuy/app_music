@@ -35,6 +35,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
   String? _selecionado;
   bool _atualizando = false;
   Destaque? _destaque;
+  int _conferida = 0;
 
   /// Última leitura de cada pasta já aberta, inclusive a raiz.
   final _leituras = <String, ResultadoLeitura>{};
@@ -96,6 +97,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
 
     if (!await _ler([for (final r in raizes) r.caminho])) return false;
     _conferirRaizes();
+    _conferida++;
     _emitir();
     return true;
   }
@@ -206,6 +208,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
         if (!_leituras.containsKey(pasta)) pasta,
     ];
     if (aLer.isNotEmpty && !await _ler(aLer)) return;
+    _conferida++;
     _emitir();
   }
 
@@ -226,6 +229,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
           leitura.motivo == MotivoFalha.naoExiste;
     });
     _conferirRaizes();
+    _conferida++;
     _emitir();
   }
 
@@ -281,6 +285,7 @@ class ArvoreController extends Notifier<EstadoArvore> {
       selecionado: _selecionado,
       atualizando: _atualizando,
       destaque: _destaque,
+      conferida: _conferida,
     );
   }
 
