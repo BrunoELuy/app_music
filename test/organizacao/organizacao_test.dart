@@ -141,10 +141,11 @@ void main() {
     expect(File(em('presa.mp3')).readAsStringSync(), 'solta.mp3');
     expect(File(em('solta.mp3')).existsSync(), isFalse);
     expect(fila(c), ['presa.mp3', 'Rock/a.mp3']);
-    expect(motor.arquivo, em('presa.mp3'));
     expect(motor.tocando, isTrue);
     expect(motor.progresso.value.posicao, const Duration(seconds: 95));
-    if (Platform.isWindows) expect(motor.paradas, 1);
+    // Só o Windows exige soltar o arquivo; nos outros, ele segue aberto.
+    expect(motor.arquivo, em(Platform.isWindows ? 'presa.mp3' : 'solta.mp3'));
+    expect(motor.paradas, Platform.isWindows ? 1 : 0);
     expect(arvore(c), contains('presa.mp3'));
   });
 
@@ -163,7 +164,11 @@ void main() {
       'Samba/Rock/b.mp3',
       'solta.mp3',
     ]);
-    expect(motor.arquivo, em('Samba/Rock/Ao vivo/show.mp4'));
+    if (Platform.isWindows) {
+      expect(motor.arquivo, em('Samba/Rock/Ao vivo/show.mp4'));
+    } else {
+      expect(motor.paradas, 0);
+    }
     expect(motor.progresso.value.posicao, const Duration(seconds: 95));
     expect(motor.tocando, isTrue);
     expect(preferencias.fila.first, em('Samba/Rock/Ao vivo/show.mp4'));
