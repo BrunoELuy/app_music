@@ -61,32 +61,40 @@ class _CampoPesquisaState extends ConsumerState<CampoPesquisa> {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-      child: TextField(
-        controller: _texto,
-        focusNode: _foco,
-        onChanged: pesquisa.digitar,
-        // Também com o dedo, para o teclado não cobrir o que a pessoa achou.
-        onTapOutside: (_) => _foco.unfocus(),
-        textInputAction: TextInputAction.search,
-        autocorrect: false,
-        style: const TextStyle(fontSize: 17),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: 'Pesquisar música',
-          border: const OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(8)),
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            pesquisa.limpar();
+            _foco.unfocus();
+          },
+        },
+        child: TextField(
+          controller: _texto,
+          focusNode: _foco,
+          onChanged: pesquisa.digitar,
+          // Também com o dedo, para o teclado não cobrir o que a pessoa achou.
+          onTapOutside: (_) => _foco.unfocus(),
+          textInputAction: TextInputAction.search,
+          autocorrect: false,
+          style: const TextStyle(fontSize: 17),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: 'Pesquisar música',
+            border: const OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(8)),
+            ),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: vazio
+                ? null
+                : IconButton(
+                    tooltip: 'Limpar pesquisa',
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      pesquisa.limpar();
+                      _foco.requestFocus();
+                    },
+                  ),
           ),
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: vazio
-              ? null
-              : IconButton(
-                  tooltip: 'Limpar pesquisa',
-                  icon: const Icon(Icons.close),
-                  onPressed: () {
-                    pesquisa.limpar();
-                    _foco.requestFocus();
-                  },
-                ),
         ),
       ),
     );
