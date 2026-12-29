@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../arquivos/aparelho.dart';
@@ -28,9 +29,33 @@ class _ResultadosPesquisaState extends ConsumerState<ResultadosPesquisa> {
   late final bool _toque = ref.read(toqueProvider);
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_aoTeclar);
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_aoTeclar);
     _rolagem.dispose();
     super.dispose();
+  }
+
+  /// O F2 vale aqui como na árvore.
+  bool _aoTeclar(KeyEvent tecla) {
+    if (tecla is! KeyDownEvent ||
+        tecla.logicalKey != LogicalKeyboardKey.f2 ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return false;
+    }
+    final selecionado = ref.read(arvoreProvider).selecionado;
+    for (final musica in ref.read(pesquisaProvider).resultados ?? const []) {
+      if (musica.caminho == selecionado) {
+        _renomear(musica);
+        return true;
+      }
+    }
+    return false;
   }
 
   void _tocar(ItemArquivo musica) {

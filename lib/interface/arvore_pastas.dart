@@ -13,6 +13,7 @@ import '../arquivos/caminhos.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
 import '../arquivos/nomes.dart';
+import '../pesquisa/pesquisa_controller.dart';
 import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
 import 'avisos.dart';
@@ -103,6 +104,8 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   bool _aoTeclar(KeyEvent tecla) {
     if (tecla is! KeyDownEvent ||
         tecla.logicalKey != LogicalKeyboardKey.f2 ||
+        // A pesquisa está na frente da árvore.
+        ref.read(pesquisaProvider).ativa ||
         !(ModalRoute.isCurrentOf(context) ?? true)) {
       return false;
     }
@@ -316,6 +319,11 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
       arvoreProvider.select((e) => e.destaque),
       (_, destaque) => _rolarAte(destaque),
     );
+
+    // A pesquisa cobre a árvore, com o nome que estava sendo escrito.
+    ref.listen(pesquisaProvider.select((e) => e.ativa), (_, ativa) {
+      if (ativa && _renomeando != null) _pararDeRenomear();
+    });
 
     if (estado.situacao == SituacaoRaiz.carregando) {
       return const AparecerDepois(
