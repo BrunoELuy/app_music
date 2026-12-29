@@ -57,6 +57,7 @@ Sem o arquivo, o APK sai com a assinatura de desenvolvimento, só para testes.
   `motor_media_kit.dart`, e a notificação do celular, em `segundo_plano.dart`
 - `lib/organizacao`: renomeia e move mantendo disco, player, fila e árvore de
   acordo
+- `lib/pesquisa`: procura músicas pelo nome em todas as pastas
 - `lib/preferencias`: o que é lembrado entre aberturas
 - `lib/interface`: telas; o que é de um layout só fica em `computador` ou em
   `celular`
