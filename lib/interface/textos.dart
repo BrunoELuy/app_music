@@ -1,5 +1,6 @@
 import 'package:path/path.dart' as p;
 
+import '../arquivos/estado_arvore.dart';
 import '../arquivos/leitor_pastas.dart';
 import '../arquivos/nomes.dart';
 import '../arquivos/organizador.dart';
@@ -38,6 +39,33 @@ String textoAdicionadas(int quantas, {required bool houveFalha}) {
   return houveFalha
       ? '$inicio. Uma parte da pasta não pôde ser aberta.'
       : '$inicio.';
+}
+
+String textoAchadas(int quantas, String termo, {required bool houveFalha}) {
+  final inicio = switch (quantas) {
+    0 => 'Nenhuma música com "$termo" no nome',
+    1 => '1 música encontrada',
+    _ => '$quantas músicas encontradas',
+  };
+  return houveFalha
+      ? '$inicio. Uma parte das pastas não pôde ser aberta.'
+      : inicio;
+}
+
+/// A pasta onde [caminho] está, a partir da principal: "Rock › Ao vivo". Com
+/// mais de uma principal, começa pelo nome dela.
+String textoPasta(String caminho, List<PastaPrincipal> raizes) {
+  final pasta = p.dirname(caminho);
+  for (final raiz in raizes) {
+    if (p.equals(raiz.caminho, pasta)) return raiz.nome;
+    if (p.isWithin(raiz.caminho, pasta)) {
+      return [
+        if (raizes.length > 1) raiz.nome,
+        ...p.split(p.relative(pasta, from: raiz.caminho)),
+      ].join(' › ');
+    }
+  }
+  return p.basename(pasta);
 }
 
 String textoProblemaNome(ProblemaNome problema) => switch (problema) {

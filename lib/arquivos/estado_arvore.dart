@@ -74,6 +74,7 @@ class EstadoArvore {
     this.selecionado,
     this.atualizando = false,
     this.destaque,
+    this.conferida = 0,
   });
 
   final SituacaoRaiz situacao;
@@ -91,4 +92,8 @@ class EstadoArvore {
   /// O último pedido de "Ir para o local". Um pedido novo é sempre outro
   /// objeto, mesmo que seja para o mesmo item.
   final Destaque? destaque;
+
+  /// Muda toda vez que o disco foi conferido ou que algo nele mudou de lugar,
+  /// para quem guarda uma lista das músicas saber que precisa ler de novo.
+  final int conferida;
 }

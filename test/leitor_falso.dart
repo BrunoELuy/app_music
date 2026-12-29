@@ -13,6 +13,10 @@ class LeitorFalso implements LeitorPastas {
   /// Enquanto houver uma espera para a pasta, a leitura dela não termina.
   final esperas = <String, Completer<void>>{};
 
+  /// O mesmo para [lerMusicas], e as pastas pedidas a ela.
+  Completer<void>? esperaDasMusicas;
+  final musicasLidas = <String>[];
+
   @override
   Future<Map<String, ResultadoLeitura>> ler(List<String> caminhos) async {
     lidas.addAll(caminhos);
@@ -25,15 +29,20 @@ class LeitorFalso implements LeitorPastas {
 
   @override
   Future<MusicasDaPasta> lerMusicas(String caminho) async {
+    musicasLidas.add(caminho);
+    final musicas = _musicasDe(caminho);
+    await esperaDasMusicas?.future;
+    return musicas;
+  }
+
+  MusicasDaPasta _musicasDe(String caminho) {
     switch (_ler(caminho)) {
       case FalhaLeitura():
         return const MusicasDaPasta([], houveFalha: true);
       case PastaLida(:final itens):
         final dentro = [
           for (final item in itens)
-            item.ehPasta
-                ? await lerMusicas(item.caminho)
-                : MusicasDaPasta([item]),
+            item.ehPasta ? _musicasDe(item.caminho) : MusicasDaPasta([item]),
         ];
         return MusicasDaPasta([
           for (final d in dentro) ...d.itens,

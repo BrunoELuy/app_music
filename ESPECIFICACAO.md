@@ -59,6 +59,12 @@ Uma tela dividida em duas, com um separador vertical arrastável.
 - **F2** no item selecionado: renomeia ali mesmo na linha. Enter confirma, Esc cancela.
 - **Arrastar** música ou pasta para dentro de outra pasta. Destacar o destino e abrir a pasta fechada se o mouse parar em cima dela.
 
+### Pesquisa (computador e celular)
+- Barra **Pesquisar música** em cima da árvore. Filtra enquanto a pessoa digita, 250 milésimos de segundo depois da última letra.
+- Procura no nome das músicas e dos vídeos de todas as pastas, inclusive das fechadas. O nome precisa ter todas as palavras escritas, em qualquer ordem e mesmo incompletas, sem diferenciar maiúsculas nem acentos.
+- O resultado é uma lista com o nome e a pasta de cada música. Clicar toca; os três pontinhos têm as opções da árvore e **Ir para o local**.
+- O **X**, o Esc e o voltar do Android saem da pesquisa, e a árvore volta como estava. Ctrl+F leva à barra.
+
 ### Lado direito: player e fila
 - Se o arquivo for `.mp4` com vídeo, mostrar o vídeo, ajustado ao tamanho do painel e sem distorcer, com opção de tela cheia. Se for só áudio, mostrar nome e capa, se houver.
 - Controles: tocar/pausar, anterior, próxima, reiniciar a música, barra de progresso com tempos, volume e mudo.

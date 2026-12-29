@@ -74,6 +74,11 @@ void main() {
   Finder naArvore(String nome) =>
       find.descendant(of: find.byType(ArvorePastas), matching: find.text(nome));
 
+  final campoDoNome = find.descendant(
+    of: find.byType(ArvorePastas),
+    matching: find.byType(TextField),
+  );
+
   Future<void> tecla(WidgetTester tester, LogicalKeyboardKey qual) async {
     await tester.sendKeyEvent(qual);
     await tester.pumpAndSettle();
@@ -92,12 +97,12 @@ void main() {
 
   /// Escreve e aperta Enter.
   Future<void> darNome(WidgetTester tester, String nome) async {
-    await tester.enterText(find.byType(TextField), nome);
+    await tester.enterText(campoDoNome, nome);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
   }
 
-  TextField campo(WidgetTester tester) => tester.widget(find.byType(TextField));
+  TextField campo(WidgetTester tester) => tester.widget(campoDoNome);
 
   /// Pega [item] com o mouse e para em cima de [ponto], sem soltar.
   Future<TestGesture> arrastarAte(
@@ -149,7 +154,7 @@ void main() {
 
       await darNome(tester, 'presa');
       expect(organizador.pedidos, [('/m/solta.mp3', '/m/presa.mp3')]);
-      expect(find.byType(TextField), findsNothing);
+      expect(campoDoNome, findsNothing);
       expect(naArvore('presa.mp3'), findsOneWidget);
       expect(naArvore('solta.mp3'), findsNothing);
       expect(
@@ -163,9 +168,9 @@ void main() {
     testWidgets('Esc cancela', (tester) async {
       await abrir(tester);
       await escolherNoMenu(tester, 'solta.mp3', 'Renomear');
-      await tester.enterText(find.byType(TextField), 'presa');
+      await tester.enterText(campoDoNome, 'presa');
       await tecla(tester, LogicalKeyboardKey.escape);
-      expect(find.byType(TextField), findsNothing);
+      expect(campoDoNome, findsNothing);
       expect(naArvore('solta.mp3'), findsOneWidget);
       expect(organizador.pedidos, isEmpty);
     });
@@ -173,24 +178,24 @@ void main() {
     testWidgets('clicar fora cancela', (tester) async {
       await abrir(tester);
       await escolherNoMenu(tester, 'solta.mp3', 'Renomear');
-      await tester.enterText(find.byType(TextField), 'presa');
+      await tester.enterText(campoDoNome, 'presa');
       await tester.tapAt(areaVazia(tester));
       await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNothing);
+      expect(campoDoNome, findsNothing);
       expect(organizador.pedidos, isEmpty);
     });
 
     testWidgets('F2 sem nada selecionado não faz nada', (tester) async {
       await abrir(tester);
       await tecla(tester, LogicalKeyboardKey.f2);
-      expect(find.byType(TextField), findsNothing);
+      expect(campoDoNome, findsNothing);
     });
 
     testWidgets('mesmo nome fecha a edição sem mexer no disco', (tester) async {
       await abrir(tester);
       await escolherNoMenu(tester, 'solta.mp3', 'Renomear');
       await darNome(tester, 'solta');
-      expect(find.byType(TextField), findsNothing);
+      expect(campoDoNome, findsNothing);
       expect(organizador.pedidos, isEmpty);
     });
 
@@ -204,7 +209,7 @@ void main() {
       ]) {
         await darNome(tester, nome);
         expect(find.textContaining(aviso), findsOneWidget, reason: nome);
-        expect(find.byType(TextField), findsOneWidget, reason: nome);
+        expect(campoDoNome, findsOneWidget, reason: nome);
         expect(campo(tester).focusNode!.hasFocus, isTrue, reason: nome);
       }
       expect(organizador.pedidos, isEmpty);
@@ -237,9 +242,9 @@ void main() {
     testWidgets('clicar no campo não toca a música', (tester) async {
       await abrir(tester);
       await escolherNoMenu(tester, 'solta.mp3', 'Renomear');
-      await tester.tap(find.byType(TextField));
+      await tester.tap(campoDoNome);
       await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsOneWidget);
+      expect(campoDoNome, findsOneWidget);
       expect(motor.abertos, isEmpty);
     });
   });
@@ -295,7 +300,7 @@ void main() {
         tester.getCenter(naArvore('Samba')),
       );
       await tecla(tester, LogicalKeyboardKey.f2);
-      expect(find.byType(TextField), findsNothing);
+      expect(campoDoNome, findsNothing);
       expect(find.text('Manter os dois'), findsOneWidget);
     });
   });

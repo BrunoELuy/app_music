@@ -221,7 +221,10 @@ void main() {
   ) async {
     await abrir(tester);
     await menu(tester, 'solta.mp3', 'Renomear');
-    final campo = find.byType(TextField);
+    final campo = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
     expect(tester.widget<TextField>(campo).controller!.text, 'solta');
 
     await tester.enterText(campo, 'a?b');

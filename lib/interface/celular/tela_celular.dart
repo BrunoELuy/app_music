@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../arquivos/aparelho.dart';
-import '../../arquivos/arvore_controller.dart';
-import '../../arquivos/estado_arvore.dart';
+import '../../pesquisa/pesquisa_controller.dart';
 import '../aba.dart';
-import '../arvore_pastas.dart';
 import '../barra_superior.dart';
+import '../painel_pastas.dart';
 import '../painel_player.dart';
-import '../recado.dart';
 import 'mini_player.dart';
 
 /// Duas telas, Pastas e Tocando, com a navegação embaixo.
@@ -28,6 +26,8 @@ class TelaCelular extends ConsumerWidget {
         if (saiu) return;
         if (aba == Aba.tocando) {
           abrir(Aba.pastas);
+        } else if (ref.read(pesquisaProvider).texto.isNotEmpty) {
+          ref.read(pesquisaProvider.notifier).limpar();
         } else {
           aparelho?.minimizar();
         }
@@ -64,24 +64,17 @@ class TelaCelular extends ConsumerWidget {
   }
 }
 
-class _Pastas extends ConsumerWidget {
+class _Pastas extends StatelessWidget {
   const _Pastas();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final indisponivel = ref.watch(
-      arvoreProvider.select((e) => e.situacao == SituacaoRaiz.indisponivel),
-    );
-    return Column(
+  Widget build(BuildContext context) {
+    return const Column(
       children: [
-        const BarraSuperior(),
-        const Divider(height: 1),
-        Expanded(
-          child: indisponivel
-              ? const PastaIndisponivel()
-              : const ArvorePastas(),
-        ),
-        const MiniPlayer(),
+        BarraSuperior(),
+        Divider(height: 1),
+        Expanded(child: PainelPastas()),
+        MiniPlayer(),
       ],
     );
   }

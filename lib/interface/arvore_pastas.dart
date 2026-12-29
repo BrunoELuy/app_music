@@ -13,12 +13,14 @@ import '../arquivos/caminhos.dart';
 import '../arquivos/estado_arvore.dart';
 import '../arquivos/item_arquivo.dart';
 import '../arquivos/nomes.dart';
+import '../pesquisa/pesquisa_controller.dart';
 import '../player/player_controller.dart';
 import 'aparecer_depois.dart';
 import 'avisos.dart';
 import 'celular/dialogo_nome.dart';
 import 'linhas_arvore.dart';
 import 'menu.dart';
+import 'opcoes_musica.dart';
 import 'organizar.dart';
 import 'textos.dart';
 
@@ -102,6 +104,8 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
   bool _aoTeclar(KeyEvent tecla) {
     if (tecla is! KeyDownEvent ||
         tecla.logicalKey != LogicalKeyboardKey.f2 ||
+        // A pesquisa está na frente da árvore.
+        ref.read(pesquisaProvider).ativa ||
         !(ModalRoute.isCurrentOf(context) ?? true)) {
       return false;
     }
@@ -298,20 +302,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
         ...mudar,
       ];
     }
-    return [
-      OpcaoMenu(Icons.play_arrow, 'Tocar agora', () => player.tocarAgora(item)),
-      OpcaoMenu(
-        Icons.playlist_play,
-        'Tocar a seguir',
-        () => player.tocarASeguir(item),
-      ),
-      OpcaoMenu(
-        Icons.playlist_add,
-        'Adicionar à fila',
-        () => player.adicionar([item]),
-      ),
-      ...mudar,
-    ];
+    return [...opcoesDeTocar(player, item), ...mudar];
   }
 
   @override
@@ -328,6 +319,11 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
       arvoreProvider.select((e) => e.destaque),
       (_, destaque) => _rolarAte(destaque),
     );
+
+    // A pesquisa cobre a árvore, com o nome que estava sendo escrito.
+    ref.listen(pesquisaProvider.select((e) => e.ativa), (_, ativa) {
+      if (ativa && _renomeando != null) _pararDeRenomear();
+    });
 
     if (estado.situacao == SituacaoRaiz.carregando) {
       return const AparecerDepois(
