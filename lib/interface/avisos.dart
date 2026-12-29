@@ -14,7 +14,13 @@ void mostrarAviso(
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(texto, style: const TextStyle(fontSize: 16)),
+        content: Text(
+          texto,
+          // Um nome enorme não pode empurrar o aviso para fora da tela.
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16),
+        ),
         action: acao,
         behavior: SnackBarBehavior.floating,
         // Estreito, para cobrir pouco da fila.

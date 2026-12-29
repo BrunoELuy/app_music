@@ -5,16 +5,17 @@ import '../arquivos/nomes.dart';
 import '../arquivos/organizador.dart';
 
 String textoFalhaNaLinha(MotivoFalha motivo) => switch (motivo) {
-  MotivoFalha.naoExiste => 'Esta pasta não existe mais. Clique em atualizar.',
-  MotivoFalha.semPermissao => 'O computador não deixou abrir esta pasta.',
+  MotivoFalha.naoExiste =>
+    'Esta pasta não existe mais. Aperte o botão de atualizar.',
+  MotivoFalha.semPermissao => 'O sistema não deixou abrir esta pasta.',
   MotivoFalha.outro => 'Não foi possível abrir. Feche a pasta e tente de novo.',
 };
 
 String textoFalhaNaRaiz(MotivoFalha? motivo) => switch (motivo) {
   MotivoFalha.semPermissao =>
-    'O computador não deixou abrir esta pasta. Escolha outra pasta.',
+    'O sistema não deixou abrir esta pasta. Escolha outra pasta.',
   MotivoFalha.naoExiste || MotivoFalha.outro || null =>
-    'Se ela está em um pendrive ou HD externo, conecte-o e clique em '
+    'Se ela está em um pendrive ou HD externo, conecte-o e aperte '
         '"Tentar de novo". Se ela mudou de lugar, escolha a pasta outra vez.',
 };
 
@@ -70,11 +71,11 @@ String textoMudou(String de, String para, {required bool sobrou}) {
 
 String textoNaoMudou(String nome, MotivoMudanca motivo) => switch (motivo) {
   MotivoMudanca.naoExiste =>
-    '"$nome" não está mais nesse lugar. Clique em atualizar.',
+    '"$nome" não está mais nesse lugar. Aperte o botão de atualizar.',
   MotivoMudanca.destinoSumiu =>
-    'A pasta de destino não existe mais. Clique em atualizar.',
+    'A pasta de destino não existe mais. Aperte o botão de atualizar.',
   MotivoMudanca.semPermissao =>
-    'O computador não deixou mudar "$nome". Feche outros programas que possam '
+    'O sistema não deixou mudar "$nome". Feche outros programas que possam '
         'estar usando e tente de novo.',
   MotivoMudanca.emUso =>
     '"$nome" está aberto em outro programa. Feche-o e tente de novo.',

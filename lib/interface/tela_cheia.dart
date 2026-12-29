@@ -5,17 +5,34 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../arquivos/aparelho.dart';
 import '../player/player_controller.dart';
 import 'controles_player.dart';
 import 'visor.dart';
 
 /// Faz a janela ocupar o monitor inteiro ou voltar ao tamanho de antes.
 final janelaCheiaProvider = Provider<Future<void> Function(bool cheia)>(
-  (ref) =>
-      (cheia) => cheia
-      ? defaultEnterNativeFullscreen()
-      : defaultExitNativeFullscreen(),
+  (ref) => ref.watch(aparelhoProvider) != null
+      ? _deitarCelular
+      : (cheia) => cheia
+            ? defaultEnterNativeFullscreen()
+            : defaultExitNativeFullscreen(),
 );
+
+/// No celular, a tela cheia fica na horizontal e esconde as barras do sistema.
+Future<void> _deitarCelular(bool cheia) async {
+  await SystemChrome.setPreferredOrientations(
+    cheia
+        ? const [
+            DeviceOrientation.landscapeLeft,
+            DeviceOrientation.landscapeRight,
+          ]
+        : const [DeviceOrientation.portraitUp],
+  );
+  await SystemChrome.setEnabledSystemUIMode(
+    cheia ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+  );
+}
 
 Future<void> abrirTelaCheia(BuildContext context, WidgetRef ref) async {
   final mudarJanela = ref.read(janelaCheiaProvider);

@@ -1,8 +1,8 @@
-import 'dart:ui';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../arquivos/aparelho.dart';
 import '../arquivos/arvore_controller.dart';
 import '../arquivos/organizador.dart';
 import '../player/player_controller.dart';
@@ -27,6 +27,7 @@ class Organizacao {
     try {
       final resultado = await _mudarNoDisco(de, para);
       if (resultado is Mudou) {
+        _avisarAparelho([de, resultado.para]);
         await _ref
             .read(arvoreProvider.notifier)
             .mudouDeLugar(de, resultado.para);
@@ -36,6 +37,13 @@ class Organizacao {
       _ocupado = false;
     }
   }
+
+  /// Sem esperar: a mudança já está feita, e o aviso só serve aos outros
+  /// aplicativos.
+  void _avisarAparelho(List<String> caminhos) => _ref
+      .read(aparelhoProvider)
+      ?.avisarMudanca(caminhos)
+      .catchError((Object erro) => debugPrint('Falha ao avisar: $erro'));
 
   /// Primeiro tenta sem parar a música. Só se o sistema bloquear é que solta o
   /// arquivo, muda e continua do mesmo ponto.

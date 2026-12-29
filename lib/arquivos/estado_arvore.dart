@@ -11,6 +11,21 @@ enum SituacaoRaiz {
   indisponivel,
 }
 
+/// Uma pasta de onde a árvore começa. No computador é uma só; no celular, também
+/// pode haver a do cartão.
+class PastaPrincipal {
+  const PastaPrincipal(this.caminho, {required this.nome});
+  final String caminho;
+  final String nome;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PastaPrincipal && other.caminho == caminho && other.nome == nome;
+
+  @override
+  int get hashCode => Object.hash(caminho, nome);
+}
+
 /// Uma linha visível da árvore. A árvore é entregue já achatada, para a lista
 /// montar na tela só as linhas que aparecem.
 sealed class LinhaArvore {
@@ -24,11 +39,15 @@ class LinhaItem extends LinhaArvore {
     super.profundidade, {
     this.aberta = false,
     this.lendo = false,
+    this.principal = false,
   });
 
   final ItemArquivo item;
   final bool aberta;
   final bool lendo;
+
+  /// É uma das pastas principais, que não muda de nome nem de lugar.
+  final bool principal;
 }
 
 class LinhaPastaVazia extends LinhaArvore {
@@ -49,7 +68,7 @@ class Destaque {
 class EstadoArvore {
   const EstadoArvore({
     this.situacao = SituacaoRaiz.nenhuma,
-    this.raiz,
+    this.raizes = const [],
     this.falha,
     this.linhas = const [],
     this.selecionado,
@@ -58,7 +77,10 @@ class EstadoArvore {
   });
 
   final SituacaoRaiz situacao;
-  final String? raiz;
+  final List<PastaPrincipal> raizes;
+
+  /// A pasta principal, se for uma só.
+  String? get raiz => raizes.length == 1 ? raizes.single.caminho : null;
   final MotivoFalha? falha;
   final List<LinhaArvore> linhas;
 

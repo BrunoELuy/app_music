@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../player/player_controller.dart';
-import '../controles_player.dart';
-import '../dica.dart';
-import '../fila.dart';
-import '../tela_cheia.dart';
-import '../visor.dart';
+import '../player/player_controller.dart';
+import 'controles_player.dart';
+import 'dica.dart';
+import 'fila.dart';
+import 'tela_cheia.dart';
+import 'visor.dart';
 
 /// Abaixo desta altura o painel rola em vez de espremer os controles.
 const _alturaMinima = 420.0;
