@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../arquivos/aparelho.dart';
-import '../arquivos/arvore_controller.dart';
 import '../arquivos/item_arquivo.dart';
 import '../player/estado_player.dart';
 import '../player/player_controller.dart';
-import 'aba.dart';
 import 'avisos.dart';
 import 'dica.dart';
+import 'ir_para_local.dart';
 import 'menu.dart';
 
 class Fila extends ConsumerStatefulWidget {
@@ -71,41 +69,6 @@ class _FilaState extends ConsumerState<Fila> {
       'A fila foi esvaziada. Os arquivos continuam na pasta.',
       acao: SnackBarAction(label: 'Desfazer', onPressed: desfazer),
     );
-  }
-
-  Future<void> _irParaLocal(ItemArquivo item) async {
-    final mensagens = ScaffoldMessenger.of(context);
-    final arvore = ref.read(arvoreProvider.notifier);
-    final resultado = await arvore.localizar(item.caminho);
-    if (!mounted) return;
-    switch (resultado) {
-      case ResultadoLocalizar.achou:
-        ref.read(abaProvider.notifier).abrir(Aba.pastas);
-      case ResultadoLocalizar.cancelado:
-        return;
-      case ResultadoLocalizar.sumiu:
-        mostrarAviso(
-          mensagens,
-          '"${item.nome}" não está mais nessa pasta. '
-          'Ela pode ter mudado de nome ou de lugar.',
-        );
-      case ResultadoLocalizar.outraPasta:
-        final pasta = p.dirname(item.caminho);
-        mostrarAviso(
-          mensagens,
-          'Esta música está em outra pasta: ${p.basename(pasta)}',
-          // No celular, a árvore mostra sempre as pastas de música.
-          acao: ref.read(aparelhoProvider) != null
-              ? null
-              : SnackBarAction(
-                  label: 'Abrir essa pasta',
-                  onPressed: () async {
-                    await arvore.abrirRaiz(pasta);
-                    await arvore.localizar(item.caminho);
-                  },
-                ),
-        );
-    }
   }
 
   /// Com o dedo, é preciso segurar: o movimento direto rola a lista.
@@ -190,7 +153,7 @@ class _FilaState extends ConsumerState<Fila> {
                     itemCount: fila.length,
                     onReorder: (de, para) =>
                         player.mover(fila[de].id, para > de ? para - 1 : para),
-                    itemBuilder: (context, i) {
+                    itemBuilder: (_, i) {
                       final faixa = fila[i];
                       return _arrastavel(
                         ValueKey(faixa.id),
@@ -206,7 +169,7 @@ class _FilaState extends ConsumerState<Fila> {
                             OpcaoMenu(
                               Icons.my_location,
                               'Ir para o local',
-                              () => _irParaLocal(faixa.item),
+                              () => irParaLocal(context, ref, faixa.item),
                             ),
                             OpcaoMenu(
                               Icons.vertical_align_top,
