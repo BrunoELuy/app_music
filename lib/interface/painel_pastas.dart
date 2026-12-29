@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,9 @@ import 'arvore_pastas.dart';
 import 'campo_pesquisa.dart';
 import 'recado.dart';
 import 'resultados_pesquisa.dart';
+
+/// Numa janela mais baixa que isto, o painel rola em vez de se espremer.
+const _alturaMinima = 160.0;
 
 /// A pesquisa e a árvore ou, se a pasta principal sumiu, o que fazer.
 class PainelPastas extends ConsumerWidget {
@@ -21,7 +26,7 @@ class PainelPastas extends ConsumerWidget {
     if (indisponivel) return const PastaIndisponivel();
 
     final pesquisando = ref.watch(pesquisaProvider.select((e) => e.ativa));
-    return Column(
+    final painel = Column(
       children: [
         const CampoPesquisa(),
         Expanded(
@@ -36,6 +41,15 @@ class PainelPastas extends ConsumerWidget {
           ),
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, limites) => SingleChildScrollView(
+        primary: false,
+        child: SizedBox(
+          height: math.max(_alturaMinima, limites.maxHeight),
+          child: painel,
+        ),
+      ),
     );
   }
 }
