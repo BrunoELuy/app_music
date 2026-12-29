@@ -19,6 +19,7 @@ import 'avisos.dart';
 import 'celular/dialogo_nome.dart';
 import 'linhas_arvore.dart';
 import 'menu.dart';
+import 'opcoes_musica.dart';
 import 'organizar.dart';
 import 'textos.dart';
 
@@ -298,20 +299,7 @@ class _ArvorePastasState extends ConsumerState<ArvorePastas> {
         ...mudar,
       ];
     }
-    return [
-      OpcaoMenu(Icons.play_arrow, 'Tocar agora', () => player.tocarAgora(item)),
-      OpcaoMenu(
-        Icons.playlist_play,
-        'Tocar a seguir',
-        () => player.tocarASeguir(item),
-      ),
-      OpcaoMenu(
-        Icons.playlist_add,
-        'Adicionar à fila',
-        () => player.adicionar([item]),
-      ),
-      ...mudar,
-    ];
+    return [...opcoesDeTocar(player, item), ...mudar];
   }
 
   @override
