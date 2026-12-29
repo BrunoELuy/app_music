@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../pesquisa/pesquisa_controller.dart';
+import 'aba.dart';
 
 /// Barra de pesquisa, em cima da árvore.
 class CampoPesquisa extends ConsumerStatefulWidget {
@@ -19,10 +21,34 @@ class _CampoPesquisaState extends ConsumerState<CampoPesquisa> {
   final _foco = FocusNode();
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_aoTeclar);
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_aoTeclar);
     _texto.dispose();
     _foco.dispose();
     super.dispose();
+  }
+
+  /// Ctrl+F vale na tela toda.
+  bool _aoTeclar(KeyEvent tecla) {
+    if (tecla is! KeyDownEvent ||
+        tecla.logicalKey != LogicalKeyboardKey.keyF ||
+        !HardwareKeyboard.instance.isControlPressed ||
+        !(ModalRoute.isCurrentOf(context) ?? true)) {
+      return false;
+    }
+    ref.read(abaProvider.notifier).abrir(Aba.pastas);
+    _foco.requestFocus();
+    _texto.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _texto.text.length,
+    );
+    return true;
   }
 
   @override
