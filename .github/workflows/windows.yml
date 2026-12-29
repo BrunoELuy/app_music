@@ -64,7 +64,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: A marca precisa ser a versão do pubspec.yaml
-        run: grep -q "^version: ${GITHUB_REF_NAME#v}+" pubspec.yaml
+        run: |
+          grep -q "^version: ${GITHUB_REF_NAME#v}+" pubspec.yaml
       - uses: actions/download-artifact@v8
         with:
           name: App Music para Windows
