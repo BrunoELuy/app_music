@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../arquivos/aparelho.dart';
+import '../../pesquisa/pesquisa_controller.dart';
 import '../aba.dart';
 import '../barra_superior.dart';
 import '../painel_pastas.dart';
@@ -25,6 +26,8 @@ class TelaCelular extends ConsumerWidget {
         if (saiu) return;
         if (aba == Aba.tocando) {
           abrir(Aba.pastas);
+        } else if (ref.read(pesquisaProvider).texto.isNotEmpty) {
+          ref.read(pesquisaProvider.notifier).limpar();
         } else {
           aparelho?.minimizar();
         }
